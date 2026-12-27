@@ -18,7 +18,7 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 1. Meals: done
 2. Fridge: amounts go down when a meal is logged, and come back if it's deleted
 3. Weight chart with a 7-day average: done
-4. Daily calorie and protein targets from the stats: built, waiting for the owner's OK
+4. Daily calorie and protein targets from the stats: built, waiting for the owner's OK. One goal choice under Me sets calories, protein and the plan's goal. Goals with muscle add strength days to the plan, which can be ticked off without the strap
 5. An editable 7-day menu: built as food ideas scaled to the targets, waiting for the owner's OK
 6. Backup: done. Anything new that gets stored must be added to it, except the Anthropic key
 7. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
