@@ -12,15 +12,15 @@ Personal fitness web app for one person. The owner isn't a developer and works f
 - Photo calories: the browser calls Anthropic's API directly with the owner's own key. `localStorage.ai` holds the key, `localStorage.aiUse` this month's cost. Never put the key in the repo, a log or a backup file.
 
 ## Status
-Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, ECG, reconnecting, screen staying on, saved sessions, file export and alert beeps. The workout plan, meals, photo calories and eat again are built but not yet confirmed on the phone.
+Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, ECG, reconnecting, screen staying on, saved sessions, file export and alert beeps. Also confirmed there: meals, photo calories and eat again. Not yet confirmed: a planned workout with the strap, and backup.
 
 ## Next, one at a time, waiting for an OK after each
-1. Meals: built, waiting for the owner's OK
+1. Meals: done
 2. Fridge: amounts go down when a meal is logged, and come back if it's deleted
 3. Weight chart with a 7-day average
 4. Daily calorie and protein targets from the stats
 5. An editable 7-day menu
-6. Backup: export and restore everything as one file
+6. Backup: built, waiting for the owner's OK. Anything new that gets stored must be added to it, except the Anthropic key
 
 ## Rules
 - This repo is public. Never commit personal stats, health data, photos, names or keys.
