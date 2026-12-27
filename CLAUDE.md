@@ -8,7 +8,7 @@ Personal fitness web app for one person. The owner isn't a developer and works f
 - It runs in Bluefy on iPhone, because Safari has no Web Bluetooth.
 - Polar H10: standard heart rate service, plus Polar's own service (fb005c80…) for ECG at 130 Hz.
 - Four tabs: Train, Plan, Food, Me.
-- Storage: `localStorage.me` holds the stats and walks by day, `localStorage.plan` the workout plan and what's done, `localStorage.menu` the food ideas and foods to leave out. IndexedDB `h10` (version 3) has `s` (session summaries), `raw` (data in pieces), `m` (meals) `p` (meal photos; repeated meals share one through `pic`) and `w` (weight by day). `me.kg` follows the newest weight.
+- Storage: `localStorage.me` holds the stats and walks by day, `localStorage.plan` the workout plan and what's done, `localStorage.lifts` the weight and reps per exercise and day, `localStorage.menu` the food ideas and foods to leave out. IndexedDB `h10` (version 3) has `s` (session summaries), `raw` (data in pieces), `m` (meals) `p` (meal photos; repeated meals share one through `pic`) and `w` (weight by day). `me.kg` follows the newest weight.
 - Photo calories: the browser calls Anthropic's API directly with the owner's own key. `localStorage.ai` holds the key, `localStorage.aiUse` this month's cost. Never put the key in the repo, a log or a backup file.
 
 ## Status
@@ -21,7 +21,8 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 4. Daily calorie and protein targets from the stats: built, waiting for the owner's OK. One goal choice under Me sets calories, protein and the plan's goal. Goals with muscle are mostly strength days (whole body, or upper and lower with 4 a week) with extra shoulders, chest and back, using a home gym (tower, bench, dumbbells, vest, ab wheel, sit-up and back extension machine, treadmill, punch bag), which can be ticked off without the strap, plus a weekly walking and cardio goal that builds up to 150 minutes
 5. An editable 7-day menu: built as food ideas scaled to the targets, waiting for the owner's OK
 6. Backup: done. Anything new that gets stored must be added to it, except the Anthropic key
-7. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
+7. Strength log with last time and when to go heavier: built, waiting for the owner's OK
+8. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
 
 ## Rules
 - This repo is public. Never commit personal stats, health data, photos, names or keys.
