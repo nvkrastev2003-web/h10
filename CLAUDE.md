@@ -1,0 +1,31 @@
+# h10
+
+Personal fitness web app for one person. The owner isn't a developer and works from an iPhone: do everything yourself, keep replies short, and say exactly what to tap to test.
+
+## How it works
+- One file, `index.html`, plain HTML, CSS and JS. No build step, no libraries.
+- GitHub Pages serves `main`. A push to `main` is a release.
+- It runs in Bluefy on iPhone, because Safari has no Web Bluetooth.
+- Polar H10: standard heart rate service, plus Polar's own service (fb005c80…) for ECG at 130 Hz.
+- Storage: `localStorage.me` holds the stats. IndexedDB `h10` (version 1) has `s` (session summaries) and `raw` (data in pieces).
+
+## Status
+Tested only with a simulated strap. First confirm with the owner that heart rate, ECG and saved sessions work on the real one. Don't build new features before that.
+
+## Next, one at a time, waiting for an OK after each
+1. Meals: photo, name, kcal, protein, edit, delete
+2. Fridge: amounts go down when a meal is logged, and come back if it's deleted
+3. Weight chart with a 7-day average
+4. Daily calorie and protein targets from the stats
+5. An editable 7-day menu
+6. Backup: export and restore everything as one file
+
+## Rules
+- This repo is public. Never commit personal stats, health data, photos, names or keys.
+- Work only in this repo. Never open, change or link to any other repo of the owner.
+- Data stays on the phone. No accounts, servers, analytics or outside scripts.
+- An update must never wipe saved data. Raise the IndexedDB version and migrate.
+- No calorie deficit under 18 or with a BMI under 20.5, and no target below BMR.
+- Show calories as estimates. Never present the ECG as medical.
+- Test with a fake `navigator.bluetooth` before each push.
+- Ask before anything that costs money.

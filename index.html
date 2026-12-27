@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>H10 live</title>
+<style>
+:root{color-scheme:dark;--bg:#1c0f0d;--ink:#fbeeea;--soft:#cfaea7;--well:#2f1b17;--red:#c23321;--trace:#ff8f7d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0 auto;max-width:640px;padding:20px 18px 60px;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif}
+h1{font-size:28px;margin:0}h2{font-size:22px;margin:32px 0 10px}p{margin:0}.soft{color:var(--soft);font-size:15px}
+button,input,select{font:inherit;color:inherit;min-height:46px;border-radius:12px;border:0;padding:0 16px;background:var(--well)}
+input,select{width:100%;border:1px solid var(--soft)}button{font-weight:700}button:disabled{opacity:.4}
+.go{background:var(--red);color:#fff}.wide{width:100%;min-height:56px;margin-top:16px}
+:focus-visible{outline:3px solid #ffd45c;outline-offset:2px}[hidden]{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#bpm{font-size:120px;font-weight:800;line-height:1;text-align:center;margin-top:20px;font-variant-numeric:tabular-nums}
+.mid{text-align:center}canvas{display:block;width:100%;height:150px;margin-top:14px}
+.four{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:6px;margin-top:18px}.four b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.z{display:grid;grid-template-columns:62px 1fr 62px;gap:10px;align-items:center;margin-top:8px;font-size:15px}.z i{display:block;height:12px;border-radius:6px;background:var(--well);overflow:hidden}.z i i{border-radius:0}.z span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-size:15px;color:var(--soft)}label input,label select{margin-top:4px;color:var(--ink)}
+.s{padding:14px 0;border-bottom:1px solid var(--well)}.s div{display:flex;gap:8px;margin-top:8px}.s button{font-size:15px}
+</style></head><body>
+<div class="top"><h1>H10 live</h1><button class="go" id="con">Connect</button></div>
+<p class="soft" id="st" role="status">Wet the strap, put it on, then tap Connect.</p>
+<div id="bpm">–</div><p class="mid" id="zone">bpm</p><p class="mid soft" id="hrv"></p>
+<canvas id="ecg" role="img" aria-label="Live ECG"></canvas>
+<button class="go wide" id="rec" disabled>Start session</button>
+<section id="now" hidden><div class="four"><p><b id="n1"></b>time</p><p><b id="n2"></b>average</p><p><b id="n3"></b>max</p><p><b id="n4"></b>kcal, est.</p></div><div id="zs"></div></section>
+<h2>Sessions</h2><div id="list"></div>
+<h2>Me</h2><form id="me"><div class="two">
+<label>Age<input id="age" type="number" inputmode="numeric" min="13" max="100"></label>
+<label>Sex (for the formula)<select id="sex"><option value="">Choose</option><option value="m">Male</option><option value="f">Female</option></select></label>
+<label>Weight (kg)<input id="kg" type="number" inputmode="decimal" step="0.1" min="30" max="300"></label>
+<label>Max heart rate<input id="max" type="number" inputmode="numeric" min="120" max="240"></label></div></form>
+<p class="soft" style="margin-top:14px">Everything stays on this phone. Calories are a rough estimate and read poorly for lifting. The ECG is for training and can't spot heart problems. Keep this page open and the screen on while you record.</p>
+<script>
+const $=i=>document.getElementById(i),C=['#9a8580','#5aa9ff','#35c9b5','#62c554','#ffa53b','#ff5a45'];
+const parseHR=v=>{const f=v.getUint8(0);let i=1,b;if(f&1){b=v.getUint16(1,true);i=3}else{b=v.getUint8(1);i=2}if(f&8)i+=2;const rr=[];if(f&16)for(;i+1<v.byteLength;i+=2)rr.push(v.getUint16(i,true)/1024*1000);return{b,rr,contact:f&4?!!(f&2):null}};
+const parseECG=v=>{if(v.byteLength<13||v.getUint8(0)!==0||v.getUint8(9)!==0)return null;const o=[];for(let i=10;i+2<v.byteLength;i+=3){let x=v.getUint8(i)|v.getUint8(i+1)<<8|v.getUint8(i+2)<<16;if(x&0x800000)x-=0x1000000;o.push(x)}return o};
+let me={};try{me=JSON.parse(localStorage.me||'{}')}catch(e){}
+for(const i of['age','sex','kg','max']){if(me[i])$(i).value=me[i];$(i).onchange=()=>{me[i]=i==='sex'?$(i).value:+$(i).value||null;try{localStorage.me=JSON.stringify(me)}catch(e){}}}
+const maxHR=()=>me.max||(me.age?220-me.age:190),zone=b=>{const s=b/maxHR();return s<.5?0:s<.6?1:s<.7?2:s<.8?3:s<.9?4:5};
+const kcal=b=>{if(b<90||!me.age||!me.sex||!me.kg)return 0;return Math.max(0,(me.sex==='m'?-55.0969+.6309*b+.1988*me.kg+.2017*me.age:-20.4022+.4472*b-.1263*me.kg+.074*me.age)/4.184)};
+const clock=s=>{s=Math.floor(s);const m=String(Math.floor(s/60)%60),h=Math.floor(s/3600);return(h?h+':'+m.padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
+const say=t=>$('st').textContent=t;
+/* storage: one summary per session, raw data in pieces */
+const db=new Promise((ok,no)=>{const r=indexedDB.open('h10',1);r.onupgradeneeded=()=>{r.result.createObjectStore('s',{keyPath:'id'});r.result.createObjectStore('raw',{autoIncrement:true}).createIndex('s','s')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(m,f)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction(['s','raw'],m),r=f(t);t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})};
+let dev=null,want=false,cur=null,buf=null,last=0,saved=0,wave=[],beats=[],lock=null;
+async function flush(){if(!cur)return;const b=buf;buf={s:cur.id,t:Date.now(),hr:[],ecg:[]};saved=Date.now();try{await tx('readwrite',t=>{t.objectStore('s').put({...cur});t.objectStore('raw').add(b)})}catch(e){say("Couldn't save. Your phone's storage may be full.")}}
+function onHR(e){const h=parseHR(e.target.value),t=Date.now();beats=beats.concat(h.rr).slice(-120);
+$('bpm').textContent=h.b||'–';const z=zone(h.b);$('bpm').style.color=h.b?C[z]:'';$('zone').textContent=!h.b?'bpm':z?'bpm, zone '+z:'bpm, below zone 1';
+if(h.contact===false)say('No skin contact. Tighten or wet the strap.');else if(want)say('Connected to '+(dev&&dev.name||'your H10')+'.');
+let q=0,n=0;for(let i=1;i<beats.length;i++){const a=beats[i-1],b=beats[i];if(a>300&&a<2000&&b>300&&b<2000&&Math.abs(a-b)<.2*a){q+=(b-a)**2;n++}}$('hrv').textContent=n>=20?'HRV (RMSSD) '+Math.round(Math.sqrt(q/n))+' ms':'';
+if(cur){const g=(t-last)/1000,dt=last&&g<5?g:0;last=t;if(h.b){cur.sec+=dt;cur.sum+=h.b*dt;cur.max=Math.max(cur.max,h.b);cur.kcal+=kcal(h.b)*dt/60;cur.z[z]+=dt}cur.end=t;buf.hr.push([t,h.b,h.rr.map(x=>Math.round(x))]);show();if(t-saved>10000)flush()}}
+function onECG(e){const s=parseECG(e.target.value);if(!s)return;wave=wave.concat(s).slice(-520);if(cur)for(const x of s)buf.ecg.push(x);draw()}
+function draw(){const c=$('ecg'),r=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(c.width!==Math.round(W*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);if(wave.length<2)return;const lo=Math.min(...wave),sp=Math.max(Math.max(...wave)-lo,500);g.beginPath();wave.forEach((v,i)=>g.lineTo(i/519*W,4+(H-8)*(1-(v-lo)/sp)));g.strokeStyle='#ff8f7d';g.lineWidth=2;g.stroke()}
+function bars(s){return[5,4,3,2,1].map(z=>{const d=document.createElement('div');d.className='z';const a=document.createElement('span'),i=document.createElement('i'),f=document.createElement('i'),b=document.createElement('span');a.textContent='Zone '+z;f.style.cssText='height:100%;background:'+C[z]+';width:'+(s.sec?s.z[z]/s.sec*100:0)+'%';i.append(f);b.textContent=clock(s.z[z]);d.append(a,i,b);return d})}
+function show(){$('now').hidden=!cur;if(!cur)return;$('n1').textContent=clock(cur.sec);$('n2').textContent=cur.sec?Math.round(cur.sum/cur.sec):'–';$('n3').textContent=cur.max||'–';$('n4').textContent=Math.round(cur.kcal);$('zs').replaceChildren(...bars(cur))}
+async function awake(on){try{if(navigator.bluetooth&&navigator.bluetooth.setScreenDimEnabled)navigator.bluetooth.setScreenDimEnabled(on)}catch(e){}try{if(on&&navigator.wakeLock)lock=await navigator.wakeLock.request('screen');else if(lock){await lock.release();lock=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&want)awake(true);else flush()});
+const P=x=>'fb005c8'+x+'-02e7-f387-1cad-8acd2d8df0c8';
+async function open(){say('Connecting…');const g=await dev.gatt.connect(),h=await(await g.getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');h.oncharacteristicvaluechanged=onHR;await h.startNotifications();$('con').textContent='Disconnect';$('rec').disabled=false;say('Connected to '+(dev.name||'your H10')+'.');awake(true);
+try{const s=await g.getPrimaryService(P(0)),c=await s.getCharacteristic(P(1)),d=await s.getCharacteristic(P(2));await c.startNotifications();d.oncharacteristicvaluechanged=onECG;await d.startNotifications();const cmd=new Uint8Array([2,0,0,1,0x82,0,1,1,0x0e,0]);await(c.writeValueWithResponse?c.writeValueWithResponse(cmd):c.writeValue(cmd))}catch(e){$('hrv').textContent='Heart rate works, but the ECG did not start: '+(e.message||e)}}
+async function retry(){wave=[];$('bpm').textContent='–';while(want){say('Strap lost. Reconnecting…');try{await open();return}catch(e){await new Promise(r=>setTimeout(r,2000))}}}
+$('con').onclick=async()=>{if(want){want=false;try{dev.gatt.disconnect()}catch(e){}$('con').textContent='Connect';$('bpm').textContent='–';$('rec').disabled=!cur;awake(false);say('Disconnected.');return}
+if(!navigator.bluetooth){say("This browser can't use Bluetooth. Open this page in the free Bluefy app.");return}
+try{dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'Polar H10'}],optionalServices:['heart_rate',P(0)]});dev.ongattserverdisconnected=()=>{if(want)retry()};want=true;await open()}catch(e){want=false;$('con').textContent='Connect';say(e.name==='NotFoundError'?'No strap picked. Wet it, put it on and try again.':"Couldn't connect: "+(e.message||e))}};
+$('rec').onclick=async()=>{if(!cur){const t=Date.now();cur={id:t,end:t,sec:0,sum:0,max:0,kcal:0,z:[0,0,0,0,0,0]};buf={s:t,t,hr:[],ecg:[]};last=0;saved=t;$('rec').textContent='Stop and save';show();flush()}else{await flush();cur=null;$('rec').textContent='Start session';$('rec').disabled=!want;show();list()}};
+async function list(){let a=[];try{a=await tx('readonly',t=>t.objectStore('s').getAll())}catch(e){}a=a.filter(s=>!cur||s.id!==cur.id).sort((x,y)=>y.id-x.id);if(!a.length){const p=document.createElement('p');p.className='soft';p.textContent='No sessions yet.';$('list').replaceChildren(p);return}
+$('list').replaceChildren(...a.map(s=>{const d=document.createElement('div');d.className='s';const b=document.createElement('b'),p=document.createElement('p'),r=document.createElement('div');b.textContent=new Date(s.id).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});p.className='soft';p.textContent=clock(s.sec)+', average '+(s.sec?Math.round(s.sum/s.sec):0)+', max '+s.max+', '+Math.round(s.kcal)+' kcal';
+const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=()=>f(x);r.append(x)};mk('Heart rate file',x=>save(s,'hr',x));mk('ECG file',x=>save(s,'ecg',x));mk('Delete',async x=>{if(x.textContent!=='Sure?'){x.textContent='Sure?';setTimeout(()=>x.textContent='Delete',3000);return}await tx('readwrite',t=>{t.objectStore('s').delete(s.id);const q=t.objectStore('raw').index('s').openCursor(IDBKeyRange.only(s.id));q.onsuccess=()=>{const c=q.result;if(c){c.delete();c.continue()}}});list()});d.append(b,p,r);return d}))}
+/* the file is made on the first tap and shared on the second: phones only allow sharing straight from a tap */
+async function save(s,k,x){if(!x.file){x.textContent='Preparing…';const raw=await tx('readonly',t=>t.objectStore('raw').index('s').getAll(s.id)),o=[k==='hr'?'unix_ms,bpm,rr_ms':'sample,microvolts'];let n=0;for(const c of raw)if(k==='hr')for(const[t,b,r]of c.hr)o.push(t+','+b+','+r.join(';'));else for(const v of c.ecg)o.push(n+++','+v);x.file=new File([o.join('\n')],k+'-'+s.id+'.csv',{type:'text/csv'});x.textContent='Tap to save';return}
+try{if(navigator.canShare&&navigator.canShare({files:[x.file]}))await navigator.share({files:[x.file]});else{const a=document.createElement('a');a.href=URL.createObjectURL(x.file);a.download=x.file.name;a.click()}}catch(e){if(e.name!=='AbortError')say("Couldn't save the file here.")}}
+if(!navigator.bluetooth)say("This browser can't use Bluetooth. Open this page in the free Bluefy app.");list();
+</script></body></html>
