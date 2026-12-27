@@ -8,10 +8,11 @@ Personal fitness web app for one person. The owner isn't a developer and works f
 - It runs in Bluefy on iPhone, because Safari has no Web Bluetooth.
 - Polar H10: standard heart rate service, plus Polar's own service (fb005c80…) for ECG at 130 Hz.
 - Four tabs: Train, Plan, Food, Me.
-- Storage: `localStorage.me` holds the stats, `localStorage.plan` the workout plan and what's done. IndexedDB `h10` (version 2) has `s` (session summaries), `raw` (data in pieces), `m` (meals) and `p` (meal photos).
+- Storage: `localStorage.me` holds the stats, `localStorage.plan` the workout plan and what's done. IndexedDB `h10` (version 2) has `s` (session summaries), `raw` (data in pieces), `m` (meals) and `p` (meal photos; repeated meals share one through `pic`).
+- Photo calories: the browser calls Anthropic's API directly with the owner's own key. `localStorage.ai` holds the key, `localStorage.aiUse` this month's cost. Never put the key in the repo, a log or a backup file.
 
 ## Status
-Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, ECG, reconnecting, screen staying on, saved sessions file export and alert beeps. The workout plan and meals are built but not yet confirmed on the phone.
+Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, ECG, reconnecting, screen staying on, saved sessions, file export and alert beeps. The workout plan, meals, photo calories and eat again are built but not yet confirmed on the phone.
 
 ## Next, one at a time, waiting for an OK after each
 1. Meals: built, waiting for the owner's OK
@@ -24,7 +25,7 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 ## Rules
 - This repo is public. Never commit personal stats, health data, photos, names or keys.
 - Work only in this repo. Never open, change or link to any other repo of the owner.
-- Data stays on the phone. No accounts, servers, analytics or outside scripts.
+- Data stays on the phone. One exception, agreed with the owner in December 2026: meal photos picked when adding a meal, and the amount typed with them, go to Anthropic to estimate calories. No accounts, servers, analytics or outside scripts.
 - An update must never wipe saved data. Raise the IndexedDB version and migrate.
 - No calorie deficit under 18 or with a BMI under 20.5, and no target below BMR.
 - Show calories as estimates. Never present the ECG as medical.
