@@ -14,15 +14,22 @@ input,select{width:100%;border:1px solid var(--soft)}button{font-weight:700}butt
 :focus-visible{outline:3px solid #ffd45c;outline-offset:2px}[hidden]{display:none!important}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #bpm{font-size:120px;font-weight:800;line-height:1;text-align:center;margin-top:20px;font-variant-numeric:tabular-nums}
+#bpm,#zone{transition:color .6s}#zone{font-weight:700}
 .mid{text-align:center}canvas{display:block;width:100%;height:150px;margin-top:14px}
 .four{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:6px;margin-top:18px}.four b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.z{display:grid;grid-template-columns:62px 1fr 62px;gap:10px;align-items:center;margin-top:8px;font-size:15px}.z i{display:block;height:12px;border-radius:6px;background:var(--well);overflow:hidden}.z i i{border-radius:0}.z span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.band{position:relative;overflow:hidden;margin:16px -8px 0;padding:12px 8px 0}.segs{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.segs span{text-align:center;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}.segs i{display:block;height:14px;border-radius:4px;margin-bottom:4px;opacity:.35;transition:opacity .6s}.segs .on i{opacity:1}.segs .on{color:var(--ink);font-weight:700}
+.pin{position:absolute;left:8px;top:0;width:calc(100% - 16px);transition:transform 1s linear;pointer-events:none}.pin:before{content:'';position:absolute;left:-7px;border:7px solid transparent;border-top:10px solid var(--ink);border-bottom:0}
+.z{display:grid;grid-template-columns:104px 1fr 58px;gap:10px;align-items:center;margin-top:8px;font-size:15px;color:var(--soft);transition:color .6s}.z.on{color:var(--ink);font-weight:700}.z i{display:block;height:14px;border-radius:7px;background:var(--well);overflow:hidden}.z i i{width:100%;border-radius:0;transform-origin:left;transition:transform 1s linear}.z span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-size:15px;color:var(--soft)}label input,label select{margin-top:4px;color:var(--ink)}
 .s{padding:14px 0;border-bottom:1px solid var(--well)}.s div{display:flex;gap:8px;margin-top:8px}.s button{font-size:15px}
 </style></head><body>
 <div class="top"><h1>H10 live</h1><button class="go" id="con">Connect</button></div>
 <p class="soft" id="st" role="status">Wet the strap, put it on, then tap Connect.</p>
-<div id="bpm">–</div><p class="mid" id="zone">bpm</p><p class="mid soft" id="hrv"></p>
+<div id="bpm">–</div><p class="mid" id="zone">bpm</p><div class="band" aria-hidden="true"><div class="pin" id="pin" hidden></div><div class="segs" id="segs"></div></div>
+<p class="soft" id="zhint" style="margin-top:8px" hidden>Add your age or max heart rate under Me to make the zones yours.</p>
+<p class="mid soft" id="hrv" style="margin-top:12px"></p>
 <canvas id="ecg" role="img" aria-label="Live ECG"></canvas>
 <button class="go wide" id="rec" disabled>Start session</button>
 <section id="now" hidden><div class="four"><p><b id="n1"></b>time</p><p><b id="n2"></b>average</p><p><b id="n3"></b>max</p><p><b id="n4"></b>kcal, est.</p></div><div id="zs"></div></section>
@@ -38,8 +45,9 @@ const $=i=>document.getElementById(i),C=['#9a8580','#5aa9ff','#35c9b5','#62c554'
 const parseHR=v=>{const f=v.getUint8(0);let i=1,b;if(f&1){b=v.getUint16(1,true);i=3}else{b=v.getUint8(1);i=2}if(f&8)i+=2;const rr=[];if(f&16)for(;i+1<v.byteLength;i+=2)rr.push(v.getUint16(i,true)/1024*1000);return{b,rr,contact:f&4?!!(f&2):null}};
 const parseECG=v=>{if(v.byteLength<13||v.getUint8(0)!==0||v.getUint8(9)!==0)return null;const o=[];for(let i=10;i+2<v.byteLength;i+=3){let x=v.getUint8(i)|v.getUint8(i+1)<<8|v.getUint8(i+2)<<16;if(x&0x800000)x-=0x1000000;o.push(x)}return o};
 let me={};try{me=JSON.parse(localStorage.me||'{}')}catch(e){}
-for(const i of['age','sex','kg','max']){if(me[i])$(i).value=me[i];$(i).onchange=()=>{me[i]=i==='sex'?$(i).value:+$(i).value||null;try{localStorage.me=JSON.stringify(me)}catch(e){}}}
-const maxHR=()=>me.max||(me.age?220-me.age:190),zone=b=>{const s=b/maxHR();return s<.5?0:s<.6?1:s<.7?2:s<.8?3:s<.9?4:5};
+for(const i of['age','sex','kg','max']){if(me[i])$(i).value=me[i];$(i).onchange=()=>{me[i]=i==='sex'?$(i).value:+$(i).value||null;try{localStorage.me=JSON.stringify(me)}catch(e){}zones()}}
+const maxHR=()=>me.max||(me.age?220-me.age:190),from=z=>Math.ceil(maxHR()*(z+4)/10),zone=b=>{let z=0;while(z<5&&b>=from(z+1))z++;return z};
+const N=['','Very light','Light','Moderate','Hard','Maximum'],range=z=>z===5?from(5)+'+':from(z)+'–'+(from(z+1)-1);
 const kcal=b=>{if(b<90||!me.age||!me.sex||!me.kg)return 0;return Math.max(0,(me.sex==='m'?-55.0969+.6309*b+.1988*me.kg+.2017*me.age:-20.4022+.4472*b-.1263*me.kg+.074*me.age)/4.184)};
 const clock=s=>{s=Math.floor(s);const m=String(Math.floor(s/60)%60),h=Math.floor(s/3600);return(h?h+':'+m.padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
 const say=t=>$('st').textContent=t;
@@ -54,14 +62,29 @@ let dev=null,want=false,cur=null,buf=null,last=0,saved=0,wave=[],beats=[],lock=n
 function flush(){return queue=queue.then(write)}
 async function write(){if(!cur)return true;const b=buf;buf={s:cur.id,t:Date.now(),hr:[],ecg:[]};saved=Date.now();try{await tx('readwrite',t=>{t.objectStore('s').put({...cur});t.objectStore('raw').add(b)});saveErr='';return true}catch(e){buf={...b,hr:b.hr.concat(buf.hr),ecg:b.ecg.concat(buf.ecg)};saveErr="Couldn't save yet. Your phone's storage may be full. Keep this page open.";say(saveErr);return false}}
 function onHR(e){if(!want)return;const h=parseHR(e.target.value),t=Date.now();beats=beats.concat(h.rr).slice(-120);
-$('bpm').textContent=h.b||'–';const z=zone(h.b);$('bpm').style.color=h.b?C[z]:'';$('zone').textContent=!h.b?'bpm':z?'bpm, zone '+z:'bpm, below zone 1';
+$('bpm').textContent=h.b||'–';const z=zone(h.b);live(h.b);
 say(saveErr||(h.contact===false?'No skin contact. Tighten or wet the strap.':ecgErr||'Connected to '+(dev.name||'your H10')+'.'));
 let q=0,n=0;for(let i=1;i<beats.length;i++){const a=beats[i-1],b=beats[i];if(a>300&&a<2000&&b>300&&b<2000&&Math.abs(a-b)<.2*a){q+=(b-a)**2;n++}}$('hrv').textContent=n>=20?'HRV (RMSSD) '+Math.round(Math.sqrt(q/n))+' ms':'';
 if(cur){const g=(t-last)/1000,dt=last&&g<5?g:0;last=t;if(h.b){cur.sec+=dt;cur.sum+=h.b*dt;cur.max=Math.max(cur.max,h.b);cur.kcal+=kcal(h.b)*dt/60;cur.z[z]+=dt}cur.end=t;buf.hr.push([t,h.b,h.rr.map(x=>Math.round(x))]);show();if(t-saved>10000)flush()}}
-function onECG(e){if(!want)return;const s=parseECG(e.target.value);if(!s)return;wave=wave.concat(s).slice(-520);if(cur)for(const x of s)buf.ecg.push(x);draw()}
-function draw(){const c=$('ecg'),r=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(c.width!==Math.round(W*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);if(wave.length<2)return;const lo=Math.min(...wave),sp=Math.max(Math.max(...wave)-lo,500);g.beginPath();wave.forEach((v,i)=>g.lineTo(i/519*W,4+(H-8)*(1-(v-lo)/sp)));g.strokeStyle='#ff8f7d';g.lineWidth=2;g.stroke()}
-function bars(s){return[5,4,3,2,1].map(z=>{const d=document.createElement('div');d.className='z';const a=document.createElement('span'),i=document.createElement('i'),f=document.createElement('i'),b=document.createElement('span');a.textContent='Zone '+z;f.style.cssText='height:100%;background:'+C[z]+';width:'+(s.sec?s.z[z]/s.sec*100:0)+'%';i.append(f);b.textContent=clock(s.z[z]);d.append(a,i,b);return d})}
-function show(){$('now').hidden=!cur;if(!cur)return;$('n1').textContent=clock(cur.sec);$('n2').textContent=cur.sec?Math.round(cur.sum/cur.sec):'–';$('n3').textContent=cur.max||'–';$('n4').textContent=Math.round(cur.kcal);$('zs').replaceChildren(...bars(cur))}
+function onECG(e){if(!want)return;const s=parseECG(e.target.value);if(!s)return;if(!wave.length)pos=got-LAG+s.length;wave=wave.concat(s).slice(-1300);got+=s.length;if(cur)for(const x of s)buf.ecg.push(x);if(!raf){lt=0;raf=requestAnimationFrame(tick)}}
+/* the strap sends ECG in bursts, so the line plays about a second behind and scrolls at a steady speed */
+const LAG=130,SPAN=520;let got=0,pos=0,lo=0,hi=0,raf=0,lt=0;
+function tick(t){raf=0;if(!wave.length)return;const dt=lt?Math.min((t-lt)/1000,.1):0,k=lt?1-Math.exp(-dt*6):1;lt=t;let gap=got-pos;if(gap>SPAN){pos=got-LAG;gap=LAG}
+pos=Math.min(got-1,pos+dt*130*(1+Math.max(-.3,Math.min(.3,(gap-LAG)/LAG*.15))));
+const first=got-wave.length,v=wave.slice(Math.max(0,Math.floor(pos-SPAN-first)));let a=Math.min(...v),b=Math.max(...v);if(b-a<500){const m=(a+b)/2;a=m-250;b=m+250}
+if(hi===lo){lo=a;hi=b}else{lo+=(a-lo)*k;hi+=(b-hi)*k}draw();if(pos<got-1)raf=requestAnimationFrame(tick)}
+function draw(){const c=$('ecg'),r=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight,w=Math.round(W*r),h=Math.round(H*r);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
+const first=got-wave.length,i0=Math.max(first,Math.ceil(pos-SPAN)),i1=Math.floor(pos);if(!wave.length||i1<i0)return;
+const R=W-6,X=i=>R*(1-(pos-i)/SPAN),Y=v=>6+(H-12)*(1-(v-lo)/(hi-lo)),A=wave[i1-first],B=wave[Math.min(i1+1,got-1)-first],y=Y(A+(B-A)*(pos-i1));
+g.beginPath();for(let i=i0;i<=i1;i++)g.lineTo(X(i),Y(wave[i-first]));g.lineTo(R,y);const f=g.createLinearGradient(0,0,W*.15,0);f.addColorStop(0,'rgba(255,143,125,0)');f.addColorStop(1,'#ff8f7d');g.strokeStyle=f;g.lineWidth=2;g.lineJoin='round';g.stroke();g.beginPath();g.arc(R,y,4,0,7);g.fillStyle='#fbeeea';g.fill()}
+const el=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e};
+const segs=[1,2,3,4,5].map(z=>{const d=el('span'),i=el('i'),n=el('b');i.style.background=C[z];n.style.font='inherit';d.append(i,n);$('segs').append(d);return{d,n,z}});
+const bars=[5,4,3,2,1].map(z=>{const d=el('div','z'),a=el('span'),i=el('i'),f=el('i'),b=el('span');a.textContent=z+' '+N[z];f.style.background=C[z];i.append(f);d.append(a,i,b);$('zs').append(d);return{d,f,b,z}});
+function zones(){for(const s of segs)s.n.textContent=range(s.z);$('zhint').hidden=!!(me.max||me.age)}
+function live(b){const z=b?zone(b):0,on=b?z:-1;$('bpm').style.color=$('zone').style.color=b?C[z]:'';$('zone').textContent=!b?'bpm':z?'Zone '+z+', '+N[z].toLowerCase():'Below zone 1';for(const s of segs)s.d.className=s.z===on?'on':'';for(const s of bars)s.d.className=s.z===on?'z on':'z';
+$('pin').hidden=!b;if(b)$('pin').style.transform='translateX('+Math.max(0,Math.min(100,(b/maxHR()-.5)*200))+'%)'}
+zones();
+function show(){$('now').hidden=!cur;if(!cur)return;$('n1').textContent=clock(cur.sec);$('n2').textContent=cur.sec?Math.round(cur.sum/cur.sec):'–';$('n3').textContent=cur.max||'–';$('n4').textContent=Math.round(cur.kcal);for(const s of bars){s.f.style.transform='scaleX('+(cur.sec?cur.z[s.z]/cur.sec:0)+')';s.b.textContent=clock(cur.z[s.z])}}
 async function awake(on){try{if(navigator.bluetooth&&navigator.bluetooth.setScreenDimEnabled)navigator.bluetooth.setScreenDimEnabled(on)}catch(e){}try{if(on){if(navigator.wakeLock&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen')}else if(lock){const l=lock;lock=null;await l.release()}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&want)awake(true);else flush()});
 const P=x=>'fb005c8'+x+'-02e7-f387-1cad-8acd2d8df0c8';
@@ -73,7 +96,7 @@ const noECG=m=>{ecgErr='Heart rate works, but the ECG did not start: '+m;say(ecg
 /* the strap answers a start command with F0 02 00 and a status: 0 is OK, 6 is already running */
 function onCtl(e){const v=e.target.value;if(want&&v.byteLength>3&&v.getUint8(0)===0xf0&&v.getUint8(1)===2&&v.getUint8(3)!==0&&v.getUint8(3)!==6)noECG('strap error '+v.getUint8(3))}
 async function startECG(id,g){try{const s=await g.getPrimaryService(P(0)),c=await s.getCharacteristic(P(1)),d=await s.getCharacteristic(P(2));listen(c,'characteristicvaluechanged',onCtl);await c.startNotifications();listen(d,'characteristicvaluechanged',onECG);await d.startNotifications();const cmd=new Uint8Array([2,0,0,1,0x82,0,1,1,0x0e,0]);await(c.writeValueWithResponse?c.writeValueWithResponse(cmd):c.writeValue(cmd))}catch(e){if(id===run)noECG(e.message||e)}}
-const idle=()=>{wave=[];beats=[];draw();$('bpm').textContent='–';$('bpm').style.color='';$('zone').textContent='bpm';$('hrv').textContent=''};
+const idle=()=>{wave=[];beats=[];draw();$('bpm').textContent='–';live(0);lo=hi=0;$('hrv').textContent=''};
 async function onDrop(e){if(!want||e.target!==dev)return;const id=++run;idle();while(id===run){say('Strap lost. Reconnecting…');try{await open(id);return}catch(e){await new Promise(r=>setTimeout(r,2000))}}}
 const stop=()=>{want=false;run++;try{dev.gatt.disconnect()}catch(e){}$('con').textContent='Connect';$('rec').disabled=!cur;idle();awake(false)};
 $('con').onclick=async()=>{if(want){stop();say('Disconnected.');return}
