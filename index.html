@@ -38,7 +38,11 @@ details{border-bottom:1px solid var(--well)}summary{list-style:none;display:flex
 .four4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}.four4 button{padding:0}.four4 [aria-pressed=true]{background:var(--ink);color:var(--bg)}a{color:var(--ink)}
 #mprev{width:100%;max-height:240px;object-fit:cover;border-radius:12px;display:block}input[type=file]{padding:10px 12px;height:auto}
 /* iPhone gives date boxes their own size, so set it here */
-#mt{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:46px;line-height:44px}#mt::-webkit-date-and-time-value{text-align:left}
+#mt,#wd{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:46px;line-height:44px}#mt::-webkit-date-and-time-value,#wd::-webkit-date-and-time-value{text-align:left}
+#wnow{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}.three button{padding:0}.three [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#wc{display:block;width:100%;height:220px;margin-top:12px;touch-action:pan-y}#wc text{fill:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}#wtip{min-height:1.45em}
+.key{display:flex;gap:18px;margin-top:4px}.key span{display:flex;align-items:center;gap:7px}.kd{width:8px;height:8px;border-radius:4px;background:var(--soft)}.kl{width:18px;height:3px;border-radius:2px;background:var(--trace)}
+.wrow{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--well);padding:6px 0}.wrow button{font-size:15px}
 </style></head><body>
 <div class="top"><h1>H10 live</h1><button class="go" id="con">Connect</button></div>
 <p class="soft" id="st" role="status">Wet the strap, put it on, then tap Connect.</p>
@@ -82,16 +86,22 @@ details{border-bottom:1px solid var(--well)}summary{list-style:none;display:flex
 <p id="merr" role="alert" hidden></p><button class="go wide" id="msave">Save meal</button><button type="button" class="wide" id="mno">Cancel</button></form>
 <div id="meals" style="margin-top:12px"></div>
 <h2>Last 7 days</h2><p class="soft" id="favg"></p><div class="wkc" id="fweek"></div></main>
-<main id="t-me" hidden><h2>Me</h2><form id="me"><div class="two">
+<main id="t-me" hidden><h2>Weight</h2>
+<div id="wv" hidden><p><b id="wnow"></b> <span class="soft">kg, 7-day average</span></p><p class="soft" id="wch"></p>
+<div class="three" id="wr" role="group" aria-label="Time shown"></div>
+<svg id="wc" role="img" aria-label="Weight chart. The same numbers are in the list below."></svg>
+<p class="soft" id="wtip" aria-live="polite"></p><p class="soft key"><span><i class="kd"></i>Each day</span><span><i class="kl"></i>7-day average</span></p></div>
+<form id="wf" class="f"><div class="two"><label>Weight (kg)<input id="kg" type="number" inputmode="decimal" step="any" min="30" max="300" required></label><label>Day<input id="wd" type="date" required></label></div><p id="werr" role="alert" hidden></p><button class="go wide">Save weight</button></form>
+<p class="soft">Weigh yourself at the same time of day. Your weight moves up and down daily, so follow the average. Saving the same day again replaces it.</p><div id="wl"></div>
+<h2>Me</h2><form id="me"><div class="two">
 <label>Age<input id="age" type="number" inputmode="numeric" min="13" max="100"></label>
 <label>Sex (for the formula)<select id="sex"><option value="">Choose</option><option value="m">Male</option><option value="f">Female</option></select></label>
-<label>Weight (kg)<input id="kg" type="number" inputmode="decimal" step="0.1" min="30" max="300"></label>
 <label>Max heart rate<input id="max" type="number" inputmode="numeric" min="120" max="240"></label></div></form>
 <p class="soft" style="margin-top:14px">Everything stays on this phone, except meal photos if you turn on photo reading below. Calories are a rough estimate and read poorly for lifting. The ECG is for training and can't spot heart problems. Keep this page open and the screen on while you record.</p>
 <h2>Calories from photos</h2><p class="soft">With your own Anthropic key, the app reads calories and protein from your meal photos. Only the photos you pick when adding a meal, and what you type about the amount, are sent to Anthropic. It costs a few cents a meal. The key stays on this phone. Set a monthly limit on it, and never share it.</p>
 <form id="kf" class="f"><label style="display:block">Anthropic key<input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label><button class="go wide" id="ksave">Save key</button></form>
 <p id="kst" role="status"></p><button id="krm" style="margin-top:12px" hidden>Remove key</button>
-<h2>Backup</h2><p class="soft">Puts your sessions, meals, photos, plan and stats in one file. Your Anthropic key is left out. The file holds health data, so keep it somewhere private, such as iCloud Drive.</p>
+<h2>Backup</h2><p class="soft">Puts your sessions, meals, photos, weight, plan and stats in one file. Your Anthropic key is left out. The file holds health data, so keep it somewhere private, such as iCloud Drive.</p>
 <button class="go wide" id="bmake">Make a backup</button><p class="soft" id="bst" role="status" style="margin-top:10px"></p>
 <div class="f"><label style="display:block">Restore from a backup file<input id="bfile" type="file"></label>
 <p id="rst" role="status" hidden></p><button class="go wide" id="bgo" hidden>Restore</button></div></main>
@@ -102,7 +112,8 @@ const parseHR=v=>{const f=v.getUint8(0);let i=1,b;if(f&1){b=v.getUint16(1,true);
 const parseECG=v=>{if(v.byteLength<13||v.getUint8(0)!==0||v.getUint8(9)!==0)return null;const o=[];for(let i=10;i+2<v.byteLength;i+=3){let x=v.getUint8(i)|v.getUint8(i+1)<<8|v.getUint8(i+2)<<16;if(x&0x800000)x-=0x1000000;o.push(x)}return o};
 let me={};try{me=JSON.parse(localStorage.me||'{}')}catch(e){}
 let plan=null,pick=null,stepAt=-1;try{plan=JSON.parse(localStorage.plan||'null')}catch(e){}
-for(const i of['age','sex','kg','max']){if(me[i])$(i).value=me[i];$(i).onchange=()=>{me[i]=i==='sex'?$(i).value:+$(i).value||null;keep();zones()}}
+if(me.kg)$('kg').value=me.kg;
+for(const i of['age','sex','max']){if(me[i])$(i).value=me[i];$(i).onchange=()=>{me[i]=i==='sex'?$(i).value:+$(i).value||null;keep();zones()}}
 function keep(){try{localStorage.me=JSON.stringify(me);if(plan)localStorage.plan=JSON.stringify(plan)}catch(e){say("Couldn't save. Your phone's storage may be full.")}}
 if(me.target)$('target').value=me.target;$('target').onchange=()=>{const v=$('target').value;if(v!=='plan')me.target=+v||null;keep();stepAt=-1;zones();coach(shown,Date.now())};
 const maxHR=()=>me.max||(me.age?220-me.age:190),from=z=>Math.ceil(maxHR()*(z+4)/10),zone=b=>{let z=0;while(z<5&&b>=from(z+1))z++;return z};
@@ -110,10 +121,10 @@ const N=['','Very light','Light','Moderate','Hard','Maximum'],range=z=>z===5?fro
 const kcal=b=>{if(b<90||!me.age||!me.sex||!me.kg)return 0;return Math.max(0,(me.sex==='m'?-55.0969+.6309*b+.1988*me.kg+.2017*me.age:-20.4022+.4472*b-.1263*me.kg+.074*me.age)/4.184)};
 const clock=s=>{s=Math.floor(s);const m=String(Math.floor(s/60)%60),h=Math.floor(s/3600);return(h?h+':'+m.padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
 const say=t=>$('st').textContent=t;
-/* storage: s = one summary per session, raw = its data in pieces, m = meals, p = meal photos */
+/* storage: s = one summary per session, raw = its data in pieces, m = meals, p = meal photos, w = weight by day */
 let db=null;
-const openDB=()=>db||(db=new Promise((ok,no)=>{const r=indexedDB.open('h10',2);r.onupgradeneeded=e=>{const d=r.result;if(e.oldVersion<1){d.createObjectStore('s',{keyPath:'id'});d.createObjectStore('raw',{autoIncrement:true}).createIndex('s','s')}if(e.oldVersion<2){d.createObjectStore('m',{keyPath:'id'}).createIndex('t','t');d.createObjectStore('p',{keyPath:'id'})}};r.onblocked=()=>say('Close other tabs with this page, then reload.');r.onsuccess=()=>{r.result.onclose=()=>{db=null};r.result.onversionchange=()=>{r.result.close();db=null};ok(r.result)};r.onerror=()=>{db=null;no(r.error)}}));
-const once=async(m,f)=>{const d=await openDB();return new Promise((ok,no)=>{const t=d.transaction(['s','raw','m','p'],m),r=f(t);t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})};
+const openDB=()=>db||(db=new Promise((ok,no)=>{const r=indexedDB.open('h10',3);r.onupgradeneeded=e=>{const d=r.result;if(e.oldVersion<1){d.createObjectStore('s',{keyPath:'id'});d.createObjectStore('raw',{autoIncrement:true}).createIndex('s','s')}if(e.oldVersion<2){d.createObjectStore('m',{keyPath:'id'}).createIndex('t','t');d.createObjectStore('p',{keyPath:'id'})}if(e.oldVersion<3)d.createObjectStore('w',{keyPath:'d'})};r.onblocked=()=>say('Close other tabs with this page, then reload.');r.onsuccess=()=>{r.result.onclose=()=>{db=null};r.result.onversionchange=()=>{r.result.close();db=null};ok(r.result)};r.onerror=()=>{db=null;no(r.error)}}));
+const once=async(m,f)=>{const d=await openDB();return new Promise((ok,no)=>{const t=d.transaction(['s','raw','m','p','w'],m),r=f(t);t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})};
 /* iOS can drop the database connection in the background, so reopen it and try once more */
 const tx=async(m,f)=>{try{return await once(m,f)}catch(e){const d=db;db=null;try{if(d)(await d).close()}catch(x){}return once(m,f)}};
 let dev=null,want=false,cur=null,buf=null,last=0,saved=0,wave=[],beats=[],lock=null,run=0,ecgErr='',saveErr='',queue=Promise.resolve();
@@ -282,38 +293,61 @@ $('kf').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim(),ok=/^sk-an
 $('krm').onclick=()=>{if($('krm').textContent!=='Sure?'){$('krm').textContent='Sure?';setTimeout(()=>$('krm').textContent='Remove key',3000);return}try{localStorage.removeItem('ai')}catch(e){}$('krm').textContent='Remove key';showKey()};showKey();
 $('mf').onsubmit=async e=>{e.preventDefault();const b=$('msave');if(b.disabled)return;b.disabled=true;try{const old=editing;await picking;if(reading){reading.abort();reading=null;note()}const t=+new Date($('mt').value),name=$('mn').value.trim();if(!name||!t){merr('Add a name and a time.');return}if(day(new Date(t))>today()){merr("The time can't be on a later day.");return}
 const now=Date.now(),ph=photo,m={id:old?old.id:now,t,name,kcal:Math.round(+$('mk').value),protein:+$('mp').value||0,pic:ph?ph.id||now:0,est,note:portion&&factor!==1?portion+', × '+factor:portion};await tx('readwrite',x=>{x.objectStore('m').put(m);if(ph&&!ph.id)x.objectStore('p').put({id:m.pic,buf:ph.buf});if(old&&pid(old)!==m.pic)dropPic(x,pid(old))});fday=day(new Date(t));closeMeal();food();scrollTo(0,0)}catch(x){merr("Couldn't save the meal. Your phone's storage may be full.")}finally{b.disabled=false}};
+/* weight: one entry a day. The newest one is what the calorie formula uses */
+let ws=[],wrange=90,wall=false;const kg1=x=>x.toLocaleString([],{minimumFractionDigits:1,maximumFractionDigits:1}),dnum=s=>Math.round(date(s)/864e5-date(s).getTimezoneOffset()/1440),short={day:'numeric',month:'short'};
+/* average of the entries in the 7 days ending on day n, or null */
+const avg7=n=>{const l=ws.filter(w=>w.n<=n&&w.n>n-7);return l.length?l.reduce((q,w)=>q+w.kg,0)/l.length:null};
+async function weight(){let l;try{l=await get('w',s=>s.getAll())}catch(e){say("Couldn't read your weight. Reload the page.");return}ws=l.map(w=>({...w,n:dnum(w.d)}));for(const w of ws)w.a=avg7(w.n);
+const z=ws[ws.length-1];if(z&&me.kg!==z.kg){me.kg=z.kg;keep()}if(document.activeElement!==$('kg'))$('kg').value=me.kg||'';if(!$('wd').value)$('wd').value=today();$('wd').max=today();$('wv').hidden=!z;
+if(z){$('wnow').textContent=kg1(z.a);const b=avg7(z.n-7),c=b===null?0:Math.round(z.a*10)/10-Math.round(b*10)/10;$('wch').textContent=(z.d===today()?'':'Up to '+nice(z.d,short)+'. ')+(b===null?'Keep adding your weight to see how it changes from week to week.':Math.abs(c)<.05?'Same as the week before.':kg1(Math.abs(c))+' kg '+(c>0?'more':'less')+' than the week before.');chart()}
+$('wl').replaceChildren(...ws.slice().reverse().slice(0,wall?400:5).map(w=>{const x=el('button','','Delete');x.setAttribute('aria-label','Delete '+nice(w.d));x.onclick=async()=>{if(x.textContent!=='Sure?'){x.textContent='Sure?';setTimeout(()=>x.textContent='Delete',3000);return}try{await tx('readwrite',t=>{t.objectStore('w').delete(w.d)})}catch(e){say("Couldn't delete it. Try again.")}weight()};return el('div','wrow',el('span','',el('b','',kg1(w.kg)+' kg'),el('span','soft',' '+nice(w.d))),x)}));
+if(ws.length>5){const b=el('button','wide',wall?'Show fewer':'Show all');b.onclick=()=>{wall=!wall;weight()};$('wl').append(b)}}
+const wbtn=[[30,'1 month'],[90,'3 months'],[365,'1 year']].map(([n,s])=>{const b=el('button','',s);b.onclick=()=>{wrange=n;chart()};$('wr').append(b);return[n,b]});
+let wpts=[];
+function chart(){for(const[n,b]of wbtn)b.setAttribute('aria-pressed',n===wrange);$('wtip').textContent='';wpts=[];const s=$('wc'),W=s.clientWidth,H=s.clientHeight;if(!W||!ws.length)return;const g=(n,a,x)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;return e};
+const end=dnum(today()),x0=Math.min(end-13,Math.max(end-wrange+1,ws[0].n)),v=ws.filter(w=>w.n>=x0);s.replaceChildren();if(!v.length){$('wtip').textContent='No weight saved in this time.';return}
+let lo=Math.min(...v.map(w=>Math.min(w.kg,w.a))),hi=Math.max(...v.map(w=>Math.max(w.kg,w.a)));if(hi-lo<2){const m=(lo+hi)/2;lo=m-1;hi=m+1}const st=[.5,1,2,5,10,20,50].find(q=>(hi-lo)/q<=4.5)||100;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+const L=42,R=W-8,T=10,B=H-26,X=n=>L+(R-L)*(n-x0)/(end-x0),Y=k=>B-(B-T)*(k-lo)/(hi-lo);
+for(let k=lo;k<=hi+1e-6;k+=st)s.append(g('line',{x1:L,x2:R,y1:Y(k),y2:Y(k),stroke:'var(--well)'}),g('text',{x:L-8,y:Y(k)+4,'text-anchor':'end'},st<1?kg1(k):String(Math.round(k))));
+const lab=n=>nice(plus(today(),n-end),short);s.append(g('text',{x:L,y:H-6},lab(x0)),g('text',{x:R,y:H-6,'text-anchor':'end'},'Today'));
+const many=v.length>60;for(const w of v)s.append(g('circle',{cx:X(w.n),cy:Y(w.kg),r:many?2:4,fill:'var(--soft)',opacity:.55}));
+let d='';v.forEach((w,i)=>d+=(i&&w.n-v[i-1].n<=7?'L':'M')+X(w.n).toFixed(1)+' '+Y(w.a).toFixed(1));const last=v[v.length-1];s.append(g('path',{d,fill:'none',stroke:'var(--trace)','stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'}),g('circle',{cx:X(last.n),cy:Y(last.a),r:5,fill:'var(--trace)',stroke:'var(--bg)','stroke-width':2}));
+const cl=g('line',{y1:T,y2:B,stroke:'var(--ink)',visibility:'hidden'});cl.id='wcl';s.append(cl);wpts=v.map(w=>({x:X(w.n),w}));$('wtip').textContent='Touch the chart to see a day.'}
+$('wc').onpointermove=$('wc').onpointerdown=e=>{if(!wpts.length)return;const x=e.clientX-$('wc').getBoundingClientRect().left,p=wpts.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a),c=$('wcl');c.setAttribute('x1',p.x);c.setAttribute('x2',p.x);c.setAttribute('visibility','visible');$('wtip').textContent=nice(p.w.d)+': '+kg1(p.w.kg)+' kg, average '+kg1(p.w.a)+' kg'};
+$('wf').onsubmit=async e=>{e.preventDefault();const k=Math.round(+$('kg').value*10)/10,d=$('wd').value,bad=!(k>=30&&k<=300)?'Enter a weight between 30 and 300 kg.':!d||d>today()?"The day can't be in the future.":'';$('werr').hidden=!bad;$('werr').textContent=bad;if(bad)return;try{await tx('readwrite',t=>{t.objectStore('w').put({d,kg:k})})}catch(x){$('werr').hidden=false;$('werr').textContent="Couldn't save. Your phone's storage may be full.";return}$('kg').blur();$('wd').value=today();weight()};
+addEventListener('resize',()=>{if(!$('t-me').hidden)chart()});
 /* backup: one JSON record per line, so long recordings never sit in memory at once.
-   head (stats and plan), then s followed by its raw pieces, then m, then p, then end with the number of lines before it. The Anthropic key is never included */
+   head (stats and plan), then s followed by its raw pieces, then m, p and w, then end with the number of lines before it. The Anthropic key is never included */
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(r.error);r.readAsDataURL(new Blob([b]))}),un64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
 /* ECG goes in as 16-bit numbers when it fits, which halves the file */
 const packECG=async e=>e.every(v=>v>=-32768&&v<=32767)?{e16:await b64(Int16Array.from(e).buffer)}:{ecg:e},openRaw=r=>({s:r.s,t:r.t,hr:r.hr,ecg:r.e16!==undefined?Array.from(new Int16Array(un64(r.e16))):r.ecg});
 const things=(s,m)=>s+(s===1?' session':' sessions')+' and '+m+(m===1?' meal':' meals'),bsay=()=>{let d='';try{d=localStorage.backup||''}catch(e){}$('bst').textContent=d?'Last backup: '+(d===today()?'today':nice(d,{day:'numeric',month:'long',year:'numeric'}))+'.':'No backup made yet.'};
 let bak=null,rest=null;
 async function makeBackup(){const parts=[];let n=0;const add=o=>{parts.push(new Blob([JSON.stringify(o)+'\n']));n++},{target,...stats}=me;
-const ss=await get('s',s=>s.getAll()),ms=await get('m',s=>s.getAll()),ps=await get('p',s=>s.getAllKeys());add({k:'head',app:'h10',v:1,made:Date.now(),me:stats,plan,sessions:ss.length,meals:ms.length});
+const ss=await get('s',s=>s.getAll()),ms=await get('m',s=>s.getAll()),ps=await get('p',s=>s.getAllKeys());add({k:'head',app:'h10',v:2,made:Date.now(),me:stats,plan,sessions:ss.length,meals:ms.length});
 for(const s of ss){add({k:'s',v:s});for(const c of await get('raw',r=>r.index('s').getAll(s.id)))add({k:'raw',v:{s:c.s,t:c.t,hr:c.hr,...await packECG(c.ecg)}})}
-for(const m of ms)add({k:'m',v:m});for(const id of ps){const x=await get('p',s=>s.get(id));if(x)add({k:'p',id,b:await b64(x.buf)})}
+for(const m of ms)add({k:'m',v:m});for(const id of ps){const x=await get('p',s=>s.get(id));if(x)add({k:'p',id,b:await b64(x.buf)})}for(const w of await get('w',s=>s.getAll()))add({k:'w',v:w});
 add({k:'end',n});const name='h10-backup-'+today();let f=new File(parts,name+'.json',{type:'application/json'});if(navigator.canShare&&!navigator.canShare({files:[f]}))f=new File(parts,name+'.txt',{type:'text/plain'});return{f,s:ss.length,m:ms.length}}
 $('bmake').onclick=async()=>{const b=$('bmake');if(b.disabled)return;if(bak){try{await send(bak);bak=null;b.textContent='Make a backup';try{localStorage.backup=today()}catch(e){}bsay()}catch(e){if(e.name!=='AbortError')$('bst').textContent="Couldn't save the file here."}return}
 if(cur){$('bst').textContent='Stop your session first.';return}b.disabled=true;b.textContent='Preparing…';try{const x=await makeBackup();bak=x.f;b.textContent='Tap to save';$('bst').textContent='Ready: '+things(x.s,x.m)+', '+(x.f.size/1e6).toFixed(1)+' MB. Tap the button again and pick where to keep it.'}catch(e){b.textContent='Make a backup';$('bst').textContent="Couldn't make the backup. Try again."}b.disabled=false};
 async function*lines(f){const d=new TextDecoder;let rem='';for(let i=0;i<f.size;i+=1<<20){rem+=d.decode(await f.slice(i,i+(1<<20)).arrayBuffer(),{stream:true});const l=rem.split('\n');rem=l.pop();for(const x of l)if(x)yield x}if(rem.trim())yield rem}
-const nums=(...a)=>a.every(Number.isFinite),okRec={s:v=>nums(v.id,v.sec,v.sum,v.max,v.kcal)&&Array.isArray(v.z)&&v.z.length===6&&nums(...v.z),raw:v=>nums(v.s,v.t)&&Array.isArray(v.hr)&&(typeof v.e16==='string'||Array.isArray(v.ecg)),m:v=>nums(v.id,v.t,v.kcal)&&typeof v.name==='string'};
+const nums=(...a)=>a.every(Number.isFinite),okRec={s:v=>nums(v.id,v.sec,v.sum,v.max,v.kcal)&&Array.isArray(v.z)&&v.z.length===6&&nums(...v.z),raw:v=>nums(v.s,v.t)&&Array.isArray(v.hr)&&(typeof v.e16==='string'||Array.isArray(v.ecg)),m:v=>nums(v.id,v.t,v.kcal)&&typeof v.name==='string',w:v=>nums(v.kg)&&/^\d{4}-\d\d-\d\d$/.test(v.d)};
 const okPlan=p=>p&&Array.isArray(p.list)&&Array.isArray(p.days)&&typeof p.start==='string'&&nums(p.weeks,p.min,p.level)&&p.done&&typeof p.done==='object'&&p.list.every(w=>typeof w.d==='string'&&typeof w.name==='string'&&typeof w.about==='string'&&Array.isArray(w.steps)&&w.steps.length&&w.steps.every(s=>nums(s[0],s[1],s[2])&&typeof s[3]==='string'));
 /* the whole file is checked before anything is saved */
-async function checkFile(f){let head=null,n=0,end=false;for await(const l of lines(f)){if(end)throw 0;const o=JSON.parse(l);if(!n){if(o.k!=='head'||o.app!=='h10')throw 0;if(o.v>1)throw'new';head=o}else if(o.k==='end'){if(o.n!==n)throw 0;end=true;continue}else if(o.k==='p'){if(!nums(o.id)||typeof o.b!=='string')throw 0}else if(!okRec[o.k]||!okRec[o.k](o.v))throw 0;n++}if(!end)throw 0;return head}
+async function checkFile(f){let head=null,n=0,end=false;for await(const l of lines(f)){if(end)throw 0;const o=JSON.parse(l);if(!n){if(o.k!=='head'||o.app!=='h10')throw 0;if(o.v>2)throw'new';head=o}else if(o.k==='end'){if(o.n!==n)throw 0;end=true;continue}else if(o.k==='p'){if(!nums(o.id)||typeof o.b!=='string')throw 0}else if(!okRec[o.k]||!okRec[o.k](o.v))throw 0;n++}if(!end)throw 0;return head}
 /* adds what is missing and never overwrites or deletes what is already on the phone */
-async function restore(f,head){const has=async k=>new Set(await get(k,s=>s.getAllKeys())),S=await has('s'),M=await has('m'),P=await has('p');let s=null,raw=[],ns=0,nm=0;
+async function restore(f,head){const has=async k=>new Set(await get(k,s=>s.getAllKeys())),S=await has('s'),M=await has('m'),P=await has('p'),D=await has('w');let s=null,raw=[],ns=0,nm=0,nw=0;
 const put=async()=>{if(!s)return;const a=s,b=raw;s=null;raw=[];if(S.has(a.id))return;await tx('readwrite',t=>{t.objectStore('s').put(a);for(const c of b)t.objectStore('raw').add(openRaw(c))});ns++};
-for await(const l of lines(f)){const o=JSON.parse(l);if(o.k==='raw'){if(s&&o.v.s===s.id&&!S.has(s.id))raw.push(o.v);continue}await put();if(o.k==='s')s=o.v;else if(o.k==='m'&&!M.has(o.v.id)){await tx('readwrite',t=>{t.objectStore('m').put(o.v)});nm++}else if(o.k==='p'&&!P.has(o.id))await tx('readwrite',t=>{t.objectStore('p').put({id:o.id,buf:un64(o.b)})})}await put();
+for await(const l of lines(f)){const o=JSON.parse(l);if(o.k==='raw'){if(s&&o.v.s===s.id&&!S.has(s.id))raw.push(o.v);continue}await put();if(o.k==='s')s=o.v;else if(o.k==='m'&&!M.has(o.v.id)){await tx('readwrite',t=>{t.objectStore('m').put(o.v)});nm++}else if(o.k==='w'&&!D.has(o.v.d)){await tx('readwrite',t=>{t.objectStore('w').put({d:o.v.d,kg:o.v.kg})});nw++}else if(o.k==='p'&&!P.has(o.id))await tx('readwrite',t=>{t.objectStore('p').put({id:o.id,buf:un64(o.b)})})}await put();
 const h=head.me||{};for(const k of['age','kg','max'])if(!me[k]&&nums(h[k])&&h[k]>0){me[k]=h[k];$(k).value=h[k]}if(!me.sex&&(h.sex==='m'||h.sex==='f'))$('sex').value=me.sex=h.sex;
-if(!plan&&okPlan(head.plan)){plan=head.plan;week=Math.floor(Math.round((date(today())-date(plan.start))/864e5)/7)}keep();zones();offer();showPlan();list();food();return[ns,nm]}
+if(!plan&&okPlan(head.plan)){plan=head.plan;week=Math.floor(Math.round((date(today())-date(plan.start))/864e5)/7)}keep();zones();offer();showPlan();list();food();weight();return[ns,nm,nw]}
 const rsay=m=>{$('rst').hidden=!m;$('rst').textContent=m||''};
 $('bfile').onchange=async()=>{const f=$('bfile').files[0];rest=null;$('bgo').hidden=true;if(!f)return rsay();rsay('Checking the file…');try{const head=await checkFile(f);if(f!==$('bfile').files[0])return;rest={f,head};rsay('Backup from '+nice(day(new Date(head.made)),{day:'numeric',month:'long',year:'numeric'})+' with '+things(head.sessions,head.meals)+'. Restoring adds what is missing here. Nothing on this phone is overwritten or deleted.');$('bgo').hidden=false}catch(e){if(f===$('bfile').files[0])rsay(e==='new'?'This backup is from a newer version of the app. Reload the page and try again.':"This file isn't a complete H10 backup. Nothing was changed.")}};
-$('bgo').onclick=async()=>{const b=$('bgo');if(!rest||b.disabled)return;if(cur){rsay('Stop your session first.');return}b.disabled=true;rsay('Restoring… Keep this page open.');try{const[s,m]=await restore(rest.f,rest.head);rsay(s||m?'Added '+things(s,m)+'.':'Everything in this backup is already here.');b.hidden=true;rest=null;$('bfile').value=''}catch(e){rsay("Couldn't finish. Your phone's storage may be full. It's safe to tap Restore again.")}b.disabled=false};
-bsay();
+$('bgo').onclick=async()=>{const b=$('bgo');if(!rest||b.disabled)return;if(cur){rsay('Stop your session first.');return}b.disabled=true;rsay('Restoring… Keep this page open.');try{const[s,m,w]=await restore(rest.f,rest.head);rsay(s||m||w?'Added '+things(s,m)+(w?', and '+w+(w===1?' weight':' weights'):'')+'.':'Everything in this backup is already here.');b.hidden=true;rest=null;$('bfile').value=''}catch(e){rsay("Couldn't finish. Your phone's storage may be full. It's safe to tap Restore again.")}b.disabled=false};
+bsay();weight();
 $('fd0').onclick=()=>{fday=plus(fday,-1);food()};$('fd1').onclick=()=>{fday=plus(fday,1);food()};
 const TABS={train:'Train',plan:'Plan',food:'Food',me:'Me'},tabs=Object.keys(TABS).map(k=>{const b=el('button','',TABS[k]);b.onclick=()=>show1(k);$('tabs').append(b);return[k,b]});$('tabs').style.gridTemplateColumns='repeat('+tabs.length+',1fr)';
-function show1(k){if(k!=='me'&&bak){bak=null;$('bmake').textContent='Make a backup';bsay()}for(const[n,b]of tabs){$('t-'+n).hidden=n!==k;if(n===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}if(k==='plan'){offer();showPlan()}if(k==='food'){if($('mf').hidden)fday=today();food()}scrollTo(0,0)}
+function show1(k){if(k!=='me'&&bak){bak=null;$('bmake').textContent='Make a backup';bsay()}for(const[n,b]of tabs){$('t-'+n).hidden=n!==k;if(n===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}if(k==='plan'){offer();showPlan()}if(k==='food'){if($('mf').hidden)fday=today();food()}if(k==='me')weight();scrollTo(0,0)}
 if(plan)week=Math.floor(Math.round((date(today())-date(plan.start))/864e5)/7);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){offer();showPlan();if(!$('t-food').hidden)food()}});
 offer();showPlan();show1('train');
