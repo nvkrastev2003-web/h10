@@ -6,7 +6,7 @@
 <style>
 :root{color-scheme:dark;--bg:#1c0f0d;--ink:#fbeeea;--soft:#cfaea7;--well:#2f1b17;--red:#c23321;--trace:#ff8f7d}
 *{box-sizing:border-box;min-width:0}
-body{margin:0 auto;max-width:640px;padding:20px 18px 60px;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif}
+body{margin:0 auto;max-width:640px;padding:20px 18px calc(110px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif}
 h1{font-size:28px;margin:0}h2{font-size:22px;margin:32px 0 10px}p{margin:0}.soft{color:var(--soft);font-size:15px}
 button,input,select{font:inherit;color:inherit;min-height:46px;border-radius:12px;border:0;padding:0 16px;background:var(--well)}
 input,select{width:100%;border:1px solid var(--soft)}button{font-weight:700}button:disabled{opacity:.4}
@@ -26,30 +26,53 @@ input,select{width:100%;border:1px solid var(--soft)}button{font-weight:700}butt
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-size:15px;color:var(--soft)}label input,label select{margin-top:4px;color:var(--ink)}
 .s{padding:14px 0;border-bottom:1px solid var(--well)}.s div{display:flex;gap:8px;margin-top:8px}.s button{font-size:15px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--well);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}nav div{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}nav button{padding:0;background:none;color:var(--soft)}nav [aria-current]{background:var(--well);color:var(--ink)}
+.strip{display:flex;gap:2px;height:14px;margin:10px 0}.strip i{border-radius:3px;min-width:3px}
+details{border-bottom:1px solid var(--well)}summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:58px;padding:8px 0;cursor:pointer}summary::-webkit-details-marker{display:none}summary span{display:block}summary>span:last-child{text-align:right;flex-shrink:0}details .in{padding:0 0 16px}
+.seven{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:4px}.seven button{padding:0;font-size:14px}.seven [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.step{display:flex;justify-content:space-between;align-items:center;gap:8px}.f>*{margin-top:14px}.f{margin-bottom:14px}
 </style></head><body>
 <div class="top"><h1>H10 live</h1><button class="go" id="con">Connect</button></div>
 <p class="soft" id="st" role="status">Wet the strap, put it on, then tap Connect.</p>
+<main id="t-train">
 <div id="bpm">–</div><p class="mid" id="zone">bpm</p><div class="band" aria-hidden="true"><div class="pin" id="pin" hidden></div><div class="segs" id="segs"></div></div>
 <p class="soft" id="zhint" style="margin-top:8px" hidden>Add your age or max heart rate under Me to make the zones yours.</p>
 <p class="mid soft" id="hrv" style="margin-top:12px"></p>
+<div id="wk" hidden><p id="wkn" class="mid" style="margin-top:14px"></p><div class="strip" id="wks" aria-hidden="true"></div></div>
 <p id="coach" role="status" hidden></p>
 <canvas id="ecg" role="img" aria-label="Live ECG"></canvas>
 <label style="display:block;margin-top:16px">Target for this session<select id="target"><option value="">No target</option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="5"></option></select></label>
 <button class="go wide" id="rec" disabled>Start session</button>
 <section id="now" hidden><div class="four"><p><b id="n1"></b>time</p><p><b id="n2"></b>average</p><p><b id="n3"></b>max</p><p><b id="n4"></b>kcal, est.</p></div><div id="zs"></div></section>
 <h2>Sessions</h2><div id="list"></div>
-<h2>Me</h2><form id="me"><div class="two">
+</main>
+<main id="t-plan" hidden><h2>Workout plan</h2>
+<form id="pf" class="f" hidden>
+<label style="display:block">Goal<select id="pgoal"><option value="fit">Get fitter</option><option value="long">Go for longer</option><option value="fast">Get faster</option></select></label>
+<label style="display:block">How much do you train now?<select id="plevel"><option value="0">Little or not at all</option><option value="1">1 to 2 times a week</option><option value="2">3 times a week or more</option></select></label>
+<div><p class="soft" id="dl">Days you can train</p><div class="seven" id="pdays" role="group" aria-labelledby="dl"></div></div>
+<div class="two"><label>Longest workout<select id="pmin"><option value="20">20 min</option><option value="30">30 min</option><option value="45" selected>45 min</option><option value="60">60 min</option><option value="90">90 min</option></select></label>
+<label>Plan length<select id="pweeks"><option value="4">4 weeks</option><option value="8" selected>8 weeks</option><option value="12">12 weeks</option></select></label></div>
+<p class="soft">This makes cardio workouts from your heart rate zones, such as running, cycling or rowing. If you have a heart condition or an injury, or feel unwell when you train, ask a doctor first.</p>
+<p id="perr" role="alert" hidden></p>
+<button class="go wide" id="pgo">Make my plan</button><button type="button" class="wide" id="pno" hidden>Cancel</button></form>
+<section id="pv" hidden><p class="soft" id="psum"></p><div class="step" style="margin-top:12px"><button id="pw0" aria-label="Previous week">‹</button><b id="pwk" class="mid"></b><button id="pw1" aria-label="Next week">›</button></div><div id="plist"></div><button class="wide" id="pch">Change plan</button></section></main>
+<main id="t-me" hidden><h2>Me</h2><form id="me"><div class="two">
 <label>Age<input id="age" type="number" inputmode="numeric" min="13" max="100"></label>
 <label>Sex (for the formula)<select id="sex"><option value="">Choose</option><option value="m">Male</option><option value="f">Female</option></select></label>
 <label>Weight (kg)<input id="kg" type="number" inputmode="decimal" step="0.1" min="30" max="300"></label>
 <label>Max heart rate<input id="max" type="number" inputmode="numeric" min="120" max="240"></label></div></form>
-<p class="soft" style="margin-top:14px">Everything stays on this phone. Calories are a rough estimate and read poorly for lifting. The ECG is for training and can't spot heart problems. Keep this page open and the screen on while you record.</p>
+<p class="soft" style="margin-top:14px">Everything stays on this phone. Calories are a rough estimate and read poorly for lifting. The ECG is for training and can't spot heart problems. Keep this page open and the screen on while you record.</p></main>
+<nav aria-label="Sections"><div id="tabs"></div></nav>
 <script>
 const $=i=>document.getElementById(i),C=['#9a8580','#5aa9ff','#35c9b5','#62c554','#ffa53b','#ff5a45'];
 const parseHR=v=>{const f=v.getUint8(0);let i=1,b;if(f&1){b=v.getUint16(1,true);i=3}else{b=v.getUint8(1);i=2}if(f&8)i+=2;const rr=[];if(f&16)for(;i+1<v.byteLength;i+=2)rr.push(v.getUint16(i,true)/1024*1000);return{b,rr,contact:f&4?!!(f&2):null}};
 const parseECG=v=>{if(v.byteLength<13||v.getUint8(0)!==0||v.getUint8(9)!==0)return null;const o=[];for(let i=10;i+2<v.byteLength;i+=3){let x=v.getUint8(i)|v.getUint8(i+1)<<8|v.getUint8(i+2)<<16;if(x&0x800000)x-=0x1000000;o.push(x)}return o};
 let me={};try{me=JSON.parse(localStorage.me||'{}')}catch(e){}
-for(const i of['age','sex','kg','max','target']){if(me[i])$(i).value=me[i];$(i).onchange=()=>{me[i]=i==='sex'?$(i).value:+$(i).value||null;try{localStorage.me=JSON.stringify(me)}catch(e){}zones()}}
+let plan=null,pick=null,stepAt=-1;try{plan=JSON.parse(localStorage.plan||'null')}catch(e){}
+for(const i of['age','sex','kg','max']){if(me[i])$(i).value=me[i];$(i).onchange=()=>{me[i]=i==='sex'?$(i).value:+$(i).value||null;keep();zones()}}
+function keep(){try{localStorage.me=JSON.stringify(me);if(plan)localStorage.plan=JSON.stringify(plan)}catch(e){say("Couldn't save. Your phone's storage may be full.")}}
+if(me.target)$('target').value=me.target;$('target').onchange=()=>{const v=$('target').value;if(v!=='plan')me.target=+v||null;keep();stepAt=-1;zones();coach(shown,Date.now())};
 const maxHR=()=>me.max||(me.age?220-me.age:190),from=z=>Math.ceil(maxHR()*(z+4)/10),zone=b=>{let z=0;while(z<5&&b>=from(z+1))z++;return z};
 const N=['','Very light','Light','Moderate','Hard','Maximum'],range=z=>z===5?from(5)+'+':from(z)+'–'+(from(z+1)-1);
 const kcal=b=>{if(b<90||!me.age||!me.sex||!me.kg)return 0;return Math.max(0,(me.sex==='m'?-55.0969+.6309*b+.1988*me.kg+.2017*me.age:-20.4022+.4472*b-.1263*me.kg+.074*me.age)/4.184)};
@@ -69,7 +92,7 @@ function onHR(e){if(!want)return;const h=parseHR(e.target.value),t=Date.now();be
 $('bpm').textContent=h.b||'–';const z=zone(h.b);live(h.b);if(t-seen>5000)calm();seen=t;coach(h.b,t);
 say(saveErr||(h.contact===false?'No skin contact. Tighten or wet the strap.':ecgErr||'Connected to '+(dev.name||'your H10')+'.'));
 let q=0,n=0;for(let i=1;i<beats.length;i++){const a=beats[i-1],b=beats[i];if(a>300&&a<2000&&b>300&&b<2000&&Math.abs(a-b)<.2*a){q+=(b-a)**2;n++}}$('hrv').textContent=n>=20?'HRV (RMSSD) '+Math.round(Math.sqrt(q/n))+' ms':'';
-if(cur){const g=(t-last)/1000,dt=last&&g<5?g:0;last=t;if(h.b){cur.sec+=dt;cur.sum+=h.b*dt;cur.max=Math.max(cur.max,h.b);cur.kcal+=kcal(h.b)*dt/60;cur.z[z]+=dt}cur.end=t;buf.hr.push([t,h.b,h.rr.map(x=>Math.round(x))]);show();if(t-saved>10000)flush()}}
+if(cur){const g=(t-last)/1000,dt=last&&g<5?g:0;last=t;if(h.b){cur.sec+=dt;cur.sum+=h.b*dt;cur.max=Math.max(cur.max,h.b);cur.kcal+=kcal(h.b)*dt/60;cur.z[z]+=dt;track(h.b,dt)}cur.end=t;buf.hr.push([t,h.b,h.rr.map(x=>Math.round(x))]);show();if(t-saved>10000)flush()}}
 function onECG(e){if(!want)return;const s=parseECG(e.target.value);if(!s)return;if(!wave.length)pos=got-LAG+s.length;wave=wave.concat(s).slice(-1300);got+=s.length;if(cur)for(const x of s)buf.ecg.push(x);if(!raf){lt=0;raf=requestAnimationFrame(tick)}}
 /* the strap sends ECG in bursts, so the line plays about a second behind and scrolls at a steady speed */
 const LAG=130,SPAN=520;let got=0,pos=0,lo=0,hi=0,raf=0,lt=0;
@@ -77,28 +100,40 @@ function tick(t){raf=0;if(!wave.length)return;const dt=lt?Math.min((t-lt)/1000,.
 pos=Math.min(got-1,pos+dt*130*(1+Math.max(-.3,Math.min(.3,(gap-LAG)/LAG*.15))));
 const first=got-wave.length,v=wave.slice(Math.max(0,Math.floor(pos-SPAN-first)));let a=Math.min(...v),b=Math.max(...v);if(b-a<500){const m=(a+b)/2;a=m-250;b=m+250}
 if(hi===lo){lo=a;hi=b}else{lo+=(a-lo)*k;hi+=(b-hi)*k}draw();if(pos<got-1)raf=requestAnimationFrame(tick)}
-function draw(){const c=$('ecg'),r=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight,w=Math.round(W*r),h=Math.round(H*r);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
+function draw(){const c=$('ecg'),r=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(!W)return;const w=Math.round(W*r),h=Math.round(H*r);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
 const first=got-wave.length,i0=Math.max(first,Math.ceil(pos-SPAN)),i1=Math.floor(pos);if(!wave.length||i1<i0)return;
 const R=W-6,X=i=>R*(1-(pos-i)/SPAN),Y=v=>6+(H-12)*(1-(v-lo)/(hi-lo)),A=wave[i1-first],B=wave[Math.min(i1+1,got-1)-first],y=Y(A+(B-A)*(pos-i1));
 g.beginPath();for(let i=i0;i<=i1;i++)g.lineTo(X(i),Y(wave[i-first]));g.lineTo(R,y);const f=g.createLinearGradient(0,0,W*.15,0);f.addColorStop(0,'rgba(255,143,125,0)');f.addColorStop(1,'#ff8f7d');g.strokeStyle=f;g.lineWidth=2;g.lineJoin='round';g.stroke();g.beginPath();g.arc(R,y,4,0,7);g.fillStyle='#fbeeea';g.fill()}
-const el=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e};
+const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k);return e};
 const segs=[1,2,3,4,5].map(z=>{const d=el('span'),i=el('i'),n=el('b');i.style.background=C[z];n.style.font='inherit';d.append(i,n);$('segs').append(d);return{d,n,z}});
 const bars=[5,4,3,2,1].map(z=>{const d=el('div','z'),a=el('span'),i=el('i'),f=el('i'),b=el('span');a.textContent=z+' '+N[z];f.style.background=C[z];i.append(f);d.append(a,i,b);$('zs').append(d);return{d,f,b,z}});
 /* coaching: speak up after 10 s outside the target, and beep again every 30 s while it lasts */
 let shown=0,side='',since=0,beeped=0,seen=0,warm=true,audio=null;
 const calm=()=>{side='';since=0;beeped=0};
 function beep(k){try{if(!audio){try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}audio=new(window.AudioContext||window.webkitAudioContext)()}
-const play=()=>{(k==='slow'?[880,440]:k==='fast'?[440,880]:[660]).forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+.05+i*.28;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.02);g.gain.setValueAtTime(.5,t+.2);g.gain.linearRampToValueAtTime(0,t+.25);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.26)})};
+const play=()=>{(k==='slow'?[880,440]:k==='fast'?[440,880]:k==='next'?[660,660]:k==='done'?[523,659,784]:[660]).forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+.05+i*.28;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.02);g.gain.setValueAtTime(.5,t+.2);g.gain.linearRampToValueAtTime(0,t+.25);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.26)})};
 if(audio.state==='running')play();else audio.resume().then(play).catch(()=>{})}catch(e){}}
-function coach(b,t){const z=me.target,c=$('coach');c.hidden=!cur||!z;if(c.hidden)return;let k='',m='On target, '+range(z)+' bpm';
-const want=!b?'':z<5&&b>=from(z+1)?'slow':b<from(z)?'fast':'';if(b&&want!=='fast')warm=false;
+/* what to aim for now: a step of the chosen workout, or one zone for the whole session */
+function goal(){if($('target').value==='plan'&&pick){const s=cur?cur.sec:0;let a=0;for(let i=0;i<pick.steps.length;i++){const[m,lo,hi,n]=pick.steps[i],end=a+m*60;if(s<end)return{lo,hi,n,i,left:end-s,settle:s-a<60};a=end}return{done:true,i:pick.steps.length}}
+return me.target?{lo:me.target,hi:me.target}:null}
+const total=w=>w.steps.reduce((a,x)=>a+x[0],0),aim=g=>g.lo?from(g.lo)+(g.hi===5?'+':'–'+(from(g.hi+1)-1)):'under '+from(g.hi+1);
+const off=(g,b)=>!b?'':g.hi<5&&b>=from(g.hi+1)?'slow':g.lo&&b<from(g.lo)?'fast':'';
+/* time on target leaves out warming up and the first minute of each step, because heart rate lags */
+function track(b,dt){const g=goal();if(!g||g.done||g.settle)return;const o=off(g,b);if(g.i===undefined&&warm&&o==='fast')return;cur.aim=(cur.aim||0)+dt;if(!o)cur.on=(cur.on||0)+dt}
+function coach(b,t){const g=goal(),c=$('coach'),W=$('target').value==='plan'&&pick;$('wk').hidden=!W;
+if(W){const n=pick.steps[g.i+1];$('wkn').textContent=!cur?pick.name+', '+total(pick)+' min: '+pick.about:g.done?'Workout done. Tap Stop and save when you are ready.':'Step '+(g.i+1)+' of '+pick.steps.length+': '+g.n+', '+clock(Math.ceil(g.left))+' left.'+(n?' Next: '+n[3].toLowerCase()+', '+n[0]+' min.':'');
+[...$('wks').children].forEach((x,i)=>x.style.opacity=!cur||i===g.i?1:i<g.i?.25:.55);
+if(cur&&g.i!==stepAt){if(stepAt>=0){beep(g.done?'done':'next')}stepAt=g.i;calm();live(shown)}}
+c.hidden=!cur||!g||g.done;if(c.hidden)return;let k='',m='On target, '+aim(g)+' bpm';
+const want=off(g,b);if(b&&want!=='fast')warm=false;
 if(want!==side){side=want;since=t;beeped=0}
-if(!b)m='Waiting for your heart rate';else if(want==='fast'&&warm&&cur.sec<300)m='Warm up to '+from(z)+' bpm';
+if(!b)m='Waiting for your heart rate';else if(want&&g.settle){m=(want==='slow'?'Ease down to ':'Build up to ')+aim(g)+' bpm';since=t}
+else if(g.i===undefined&&want==='fast'&&warm&&cur.sec<300)m='Warm up to '+from(g.lo)+' bpm';
 else if(want&&t-since>=10000){k=want;m=want==='slow'?'Slow down':'Speed up';if(t-beeped>=30000){beeped=t;beep(want)}}
-else if(want)m=(want==='slow'?'Above':'Below')+' your target, '+range(z)+' bpm';
+else if(want)m=(want==='slow'?'Above':'Below')+' your target, '+aim(g)+' bpm';
 if(c.className!==k)c.className=k;if(c.textContent!==m)c.textContent=m}
-function zones(){calm();for(const o of $('target').options)if(o.value)o.textContent='Zone '+o.value+', '+N[o.value].toLowerCase()+' ('+range(+o.value)+' bpm)';$('coach').hidden=!cur||!me.target;for(const s of segs)s.n.textContent=range(s.z);$('zhint').hidden=!!(me.max||me.age);live(shown)}
-function live(b){shown=b;const z=b?zone(b):0,on=b?z:-1;$('bpm').style.color=$('zone').style.color=b?C[z]:'';$('zone').textContent=!b?'bpm':z?'Zone '+z+', '+N[z].toLowerCase():'Below zone 1';for(const s of segs)s.d.className=(s.z===on?'on':'')+(s.z===me.target?' goal':'');for(const s of bars)s.d.className=s.z===on?'z on':'z';
+function zones(){calm();for(const o of $('target').options)if(+o.value)o.textContent='Zone '+o.value+', '+N[o.value].toLowerCase()+' ('+range(+o.value)+' bpm)';for(const s of segs)s.n.textContent=range(s.z);$('zhint').hidden=!!(me.max||me.age);live(shown)}
+function live(b){shown=b;const g=goal(),z=b?zone(b):0,on=b?z:-1;$('bpm').style.color=$('zone').style.color=b?C[z]:'';$('zone').textContent=!b?'bpm':z?'Zone '+z+', '+N[z].toLowerCase():'Below zone 1';for(const s of segs)s.d.className=(s.z===on?'on':'')+(g&&!g.done&&s.z>=g.lo&&s.z<=g.hi?' goal':'');for(const s of bars)s.d.className=s.z===on?'z on':'z';
 $('pin').hidden=!b;if(b)$('pin').style.transform='translateX('+Math.max(0,Math.min(100,(b/maxHR()-.5)*200))+'%)'}
 zones();
 function show(){$('now').hidden=!cur;if(!cur)return;$('n1').textContent=clock(cur.sec);$('n2').textContent=cur.sec?Math.round(cur.sum/cur.sec):'–';$('n3').textContent=cur.max||'–';$('n4').textContent=Math.round(cur.kcal);for(const s of bars){s.f.style.transform='scaleX('+(cur.sec?cur.z[s.z]/cur.sec:0)+')';s.b.textContent=clock(cur.z[s.z])}}
@@ -119,12 +154,47 @@ const stop=()=>{want=false;run++;try{dev.gatt.disconnect()}catch(e){}$('con').te
 $('con').onclick=async()=>{if(want){stop();say('Disconnected.');return}
 if(!navigator.bluetooth){say("This browser can't use Bluetooth. Open this page in the free Bluefy app.");return}
 let id;try{const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'Polar H10'}],optionalServices:['heart_rate',P(0)]});dev=d;listen(d,'gattserverdisconnected',onDrop);want=true;id=++run;$('con').textContent='Disconnect';say('Connecting…');await open(id)}catch(e){if(id!==undefined){if(id!==run)return;stop()}say(e.name==='NotFoundError'&&id===undefined?'No strap picked. Wet it, put it on and try again.':"Couldn't connect: "+(e.message||e))}};
-$('rec').onclick=async()=>{if(!cur){const t=Date.now();cur={id:t,end:t,sec:0,sum:0,max:0,kcal:0,z:[0,0,0,0,0,0]};buf={s:t,t,hr:[],ecg:[]};last=0;saved=t;calm();warm=true;if(me.target)beep();coach(shown,t);$('rec').textContent='Stop and save';show();flush()}else{$('rec').disabled=true;const ok=await flush();$('rec').disabled=false;if(!ok)return;cur=null;coach(0,0);$('rec').textContent='Start session';$('rec').disabled=!want;show();list()}};
+$('rec').onclick=async()=>{if(!cur){const t=Date.now();cur={id:t,end:t,sec:0,sum:0,max:0,kcal:0,z:[0,0,0,0,0,0]};buf={s:t,t,hr:[],ecg:[]};last=0;saved=t;calm();warm=true;stepAt=-1;if($('target').value==='plan'&&pick){cur.name=pick.name;cur.day=pick.d}if(goal())beep();coach(shown,t);$('rec').textContent='Stop and save';show();flush()}else{$('rec').disabled=true;const ok=await flush();$('rec').disabled=false;if(!ok)return;const s=cur;cur=null;finish(s);coach(0,0);$('rec').textContent='Start session';$('rec').disabled=!want;show();list()}};
 async function list(){let a=[];try{a=await tx('readonly',t=>t.objectStore('s').getAll())}catch(e){}a=a.filter(s=>!cur||s.id!==cur.id).sort((x,y)=>y.id-x.id);if(!a.length){const p=document.createElement('p');p.className='soft';p.textContent='No sessions yet.';$('list').replaceChildren(p);return}
-$('list').replaceChildren(...a.map(s=>{const d=document.createElement('div');d.className='s';const b=document.createElement('b'),p=document.createElement('p'),r=document.createElement('div');b.textContent=new Date(s.id).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});p.className='soft';p.textContent=clock(s.sec)+', average '+(s.sec?Math.round(s.sum/s.sec):0)+', max '+s.max+', '+Math.round(s.kcal)+' kcal';
-const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=()=>f(x);r.append(x)};mk('Heart rate file',x=>save(s,'hr',x));mk('ECG file',x=>save(s,'ecg',x));mk('Delete',async x=>{if(x.textContent!=='Sure?'){x.textContent='Sure?';setTimeout(()=>x.textContent='Delete',3000);return}try{await tx('readwrite',t=>{t.objectStore('s').delete(s.id);const q=t.objectStore('raw').index('s').openCursor(IDBKeyRange.only(s.id));q.onsuccess=()=>{const c=q.result;if(c){c.delete();c.continue()}}})}catch(e){say("Couldn't delete the session. Try again.")}list()});d.append(b,p,r);return d}))}
+$('list').replaceChildren(...a.map(s=>{const d=document.createElement('div');d.className='s';const b=document.createElement('b'),p=document.createElement('p'),r=document.createElement('div');b.textContent=new Date(s.id).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});p.className='soft';p.textContent=clock(s.sec)+', average '+(s.sec?Math.round(s.sum/s.sec):0)+', max '+s.max+', '+Math.round(s.kcal)+' kcal'+(s.aim>60?', '+Math.round((s.on||0)/s.aim*100)+'% on target':'');if(s.name)b.textContent=s.name+', '+b.textContent;
+const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=()=>f(x);r.append(x)};mk('Heart rate file',x=>save(s,'hr',x));mk('ECG file',x=>save(s,'ecg',x));mk('Delete',async x=>{if(x.textContent!=='Sure?'){x.textContent='Sure?';setTimeout(()=>x.textContent='Delete',3000);return}try{await tx('readwrite',t=>{t.objectStore('s').delete(s.id);const q=t.objectStore('raw').index('s').openCursor(IDBKeyRange.only(s.id));q.onsuccess=()=>{const c=q.result;if(c){c.delete();c.continue()}}});forget(s.id)}catch(e){say("Couldn't delete the session. Try again.")}list()});d.append(b,p,r);return d}))}
 /* the file is made on the first tap and shared on the second: phones only allow sharing straight from a tap */
 async function save(s,k,x){if(!x.file){x.textContent='Preparing…';let raw;try{raw=await tx('readonly',t=>t.objectStore('raw').index('s').getAll(s.id))}catch(e){x.textContent=k==='hr'?'Heart rate file':'ECG file';say("Couldn't read this session. Try again.");return}const o=[k==='hr'?'unix_ms,bpm,rr_ms':'sample,microvolts'];let n=0;for(const c of raw)if(k==='hr')for(const[t,b,r]of c.hr)o.push(t+','+b+','+r.join(';'));else for(const v of c.ecg)o.push(n+++','+v);x.file=new File([o.join('\n')],k+'-'+s.id+'.csv',{type:'text/csv'});x.textContent='Tap to save';return}
 try{if(navigator.canShare&&navigator.canShare({files:[x.file]}))await navigator.share({files:[x.file]});else{const a=document.createElement('a');a.href=URL.createObjectURL(x.file);a.download=x.file.name;a.click()}}catch(e){if(e.name!=='AbortError')say("Couldn't save the file here.")}}
 if(!navigator.bluetooth)say("This browser can't use Bluetooth. Open this page in the free Bluefy app.");list();
+/* workout plan, kept in localStorage.plan */
+const day=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),date=s=>{const[y,m,d]=s.split('-');return new Date(y,m-1,d)},plus=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return day(d)},today=()=>day(new Date());
+const nice=(s,o)=>date(s).toLocaleDateString([],o||{weekday:'short',day:'numeric',month:'short'});
+function workout(type,m,level){const cool=5,s=[];let about='';const warmup=x=>s.push([x,0,2,'Warm up']);
+if(type==='easy'||type==='long'){warmup(5);s.push([m-10,2,2,'Easy']);about=(m-10)+' min easy in zone 2.'}
+else{const hard=type==='intervals',a=hard?(level?3:2):8,b=hard?(level?2:3):2,z=hard?(level?4:3):3,core=m-10;let n=Math.min([hard?4:2,hard?5:3,hard?6:4][level],Math.floor(core/(a+b))),w=a;if(!n){n=1;w=core-b}
+warmup(5+core-n*(w+b));for(let i=0;i<n;i++)s.push([w,z,z,hard?'Hard':'Steady'],[b,0,2,'Easy']);about=n+' × '+w+' min '+(hard?'hard':'steady')+' in zone '+z+', with '+b+' min easy after each.'}
+s.push([cool,0,2,'Cool down']);return{name:{easy:'Easy',long:'Long easy',steady:'Steady',intervals:'Intervals'}[type],steps:s,about}}
+/* hard days never touch each other or the long day, and every 4th week and the last week are light */
+function makePlan(o){const{goal:G,level:L,days,min,weeks}=o,start=today(),near=(a,b)=>{const d=Math.abs(a-b);return d===1||d===6},order=[...days].sort((a,b)=>(a+6)%7-(b+6)%7);
+let long=order.length>1?order[order.length-1]:null;const wantHard=G==='fast'&&L&&days.length>3?2:1,free=()=>{const h=[];for(const d of order)if(d!==long&&(long===null||!near(d,long))&&!h.some(x=>near(x,d))&&h.length<wantHard)h.push(d);return h};let hard=free();if(!hard.length&&G!=='long'){long=null;hard=free().slice(0,1)}
+const list=[];for(let w=0;w<weeks;w++){const light=w%4===3||w===weeks-1,f=[.6,.75,.85][L]+(1-[.6,.75,.85][L])*w/(weeks-1);for(let i=0;i<7;i++){const d=plus(start,w*7+i),k=date(d).getDay();if(!days.includes(k))continue;
+const h=light||(!L&&w<2)?-1:hard.indexOf(k),type=h>=0?(G==='long'?'steady':h===1?'steady':G==='fast'?'intervals':w%2?'intervals':'steady'):k===long?'long':'easy';
+list.push({d,...workout(type,Math.max(15,Math.round(min*f*(light?.7:1)*(k===long||long===null?1:.85))),L)})}}return{...o,start,list,done:{}}}
+let week=0,form=false;const DN=[1,2,3,4,5,6,0],dayBtn=DN.map(k=>{const b=el('button','',new Date(2024,0,7+k).toLocaleDateString([],{weekday:'short'}));b.type='button';b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('pdays').append(b);return b});
+const strip=(e,w)=>{e.replaceChildren(...w.steps.map(x=>{const i=el('i');i.style.cssText='flex:'+x[0]+';background:'+C[x[1]||1];return i}));return e};
+function choose(w,on){pick=w;const T=$('target');let o=T.querySelector('[value=plan]');if(!w){if(o){const was=T.value==='plan';o.remove();if(was)T.value=me.target||''}}else{if(!o){o=el('option');o.value='plan';T.prepend(o)}o.textContent=(w.d===today()?"Today's workout: ":'Workout: ')+w.name+', '+total(w)+' min';if(on)T.value='plan';strip($('wks'),w)}stepAt=-1;live(shown);coach(shown,Date.now())}
+/* offer today's workout once, unless it is done or a session is running */
+function offer(){if(cur)return;const w=plan&&plan.list.find(x=>x.d===today()&&!plan.done[x.d]);if(w){if(pick!==w&&(!pick||pick.d<today()||!plan.list.includes(pick)))choose(w,true)}else if(pick&&(!plan||!plan.list.includes(pick)||plan.done[pick.d]||pick.d<today()&&!pick.by))choose(null)}
+function finish(s){if(!s.day||!plan)return;const w=plan.list.find(x=>x.d===s.day);if(!w||s.sec<60)return;const f=Math.min(1,s.sec/60/total(w)),old=plan.done[s.day];if(!old||old.f<f)plan.done[s.day]={id:s.id,f};keep();if(pick)delete pick.by;choose(null);offer();showPlan()}
+function forget(id){if(!plan)return;for(const d in plan.done)if(plan.done[d].id===id)delete plan.done[d];keep();offer();showPlan()}
+function showPlan(){const f=form||!plan;$('pf').hidden=!f;$('pv').hidden=f;$('pno').hidden=!plan;$('pgo').textContent=plan?'Replace my plan':'Make my plan';if(f)return;
+const t=today(),all=plan.list.length,n=plan.list.filter(w=>plan.done[w.d]&&plan.done[w.d].f>=.7).length;week=Math.max(0,Math.min(plan.weeks-1,week));const a=plus(plan.start,week*7),b=plus(a,6);
+$('psum').textContent={fit:'Get fitter',long:'Go for longer',fast:'Get faster'}[plan.goal]+', '+n+' of '+all+' workouts done';$('pwk').replaceChildren('Week '+(week+1)+' of '+plan.weeks,el('br'),el('span','soft',nice(a,{day:'numeric',month:'short'})+' – '+nice(b,{day:'numeric',month:'short'})));$('pw0').disabled=!week;$('pw1').disabled=week>=plan.weeks-1;
+$('plist').replaceChildren(...plan.list.filter(w=>w.d>=a&&w.d<=b).map(w=>{const x=plan.done[w.d],st=x?(x.f>=.7?'✓ Done':'Partly done'):w.d<t?'Missed':w.d===t?'Today':'',go=el('button','go wide','Do this workout');go.disabled=!!cur;go.onclick=()=>{if(cur)return;w.by=1;choose(w,true);show1('train')};
+const e=el('details','',el('summary','',el('span','',el('b','',nice(w.d)),el('span','soft',w.name)),el('span','',total(w)+' min',el('span','soft',st))),el('div','in',strip(el('div','strip'),w),el('p','',w.about),el('p','soft','Starts with '+w.steps[0][0]+' min to warm up and ends with 5 min to cool down.'),go));e.open=w.d===t;return e}))}
+$('pf').onsubmit=e=>{e.preventDefault();const days=DN.filter((k,i)=>dayBtn[i].getAttribute('aria-pressed')==='true'),bad=!days.length?'Pick at least one day.':days.length>6?'Leave at least one day free for rest.':cur?'Stop your session first.':'';$('perr').hidden=!bad;$('perr').textContent=bad;if(bad)return;
+plan=makePlan({goal:$('pgoal').value,level:+$('plevel').value,days,min:+$('pmin').value,weeks:+$('pweeks').value});keep();form=false;week=0;choose(null);offer();showPlan();scrollTo(0,0)};
+$('pch').onclick=()=>{form=true;$('pgoal').value=plan.goal;$('plevel').value=plan.level;$('pmin').value=plan.min;$('pweeks').value=plan.weeks;DN.forEach((k,i)=>dayBtn[i].setAttribute('aria-pressed',plan.days.includes(k)));showPlan();scrollTo(0,0)};
+$('pno').onclick=()=>{form=false;$('perr').hidden=true;showPlan()};$('pw0').onclick=()=>{week--;showPlan()};$('pw1').onclick=()=>{week++;showPlan()};
+const TABS={train:'Train',plan:'Plan',me:'Me'},tabs=Object.keys(TABS).map(k=>{const b=el('button','',TABS[k]);b.onclick=()=>show1(k);$('tabs').append(b);return[k,b]});$('tabs').style.gridTemplateColumns='repeat('+tabs.length+',1fr)';
+function show1(k){for(const[n,b]of tabs){$('t-'+n).hidden=n!==k;if(n===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}if(k==='plan'){offer();showPlan()}scrollTo(0,0)}
+if(plan)week=Math.floor(Math.round((date(today())-date(plan.start))/864e5)/7);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){offer();showPlan()}});
+offer();showPlan();show1('train');
 </script></body></html>
