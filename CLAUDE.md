@@ -7,20 +7,19 @@ Personal fitness web app for one person. The owner isn't a developer and works f
 - GitHub Pages serves `main`. A push to `main` is a release.
 - It runs in Bluefy on iPhone, because Safari has no Web Bluetooth.
 - Polar H10: standard heart rate service, plus Polar's own service (fb005c80…) for ECG at 130 Hz.
-- Storage: `localStorage.me` holds the stats. IndexedDB `h10` (version 1) has `s` (session summaries) and `raw` (data in pieces).
+- Four tabs: Train, Plan, Food, Me.
+- Storage: `localStorage.me` holds the stats, `localStorage.plan` the workout plan and what's done. IndexedDB `h10` (version 2) has `s` (session summaries), `raw` (data in pieces), `m` (meals) and `p` (meal photos).
 
 ## Status
-Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, ECG, reconnecting, screen staying on, saved sessions and file export. New features can start.
+Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, ECG, reconnecting, screen staying on, saved sessions file export and alert beeps. The workout plan and meals are built but not yet confirmed on the phone.
 
 ## Next, one at a time, waiting for an OK after each
-1. Meals: photo, name, kcal, protein, edit, delete
+1. Meals: built, waiting for the owner's OK
 2. Fridge: amounts go down when a meal is logged, and come back if it's deleted
 3. Weight chart with a 7-day average
 4. Daily calorie and protein targets from the stats
 5. An editable 7-day menu
 6. Backup: export and restore everything as one file
-
-Also wanted, order to be agreed: a workout plan built towards a goal, which sets the target zone (`me.target`) for the slow down / speed up alerts.
 
 ## Rules
 - This repo is public. Never commit personal stats, health data, photos, names or keys.

@@ -31,6 +31,10 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:2;background:var(--bg);border
 details{border-bottom:1px solid var(--well)}summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:58px;padding:8px 0;cursor:pointer}summary::-webkit-details-marker{display:none}summary span{display:block}summary>span:last-child{text-align:right;flex-shrink:0}details .in{padding:0 0 16px}
 .seven{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:4px}.seven button{padding:0;font-size:14px}.seven [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .step{display:flex;justify-content:space-between;align-items:center;gap:8px}.f>*{margin-top:14px}.f{margin-bottom:14px}
+.big{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center;margin-top:20px}.big b{display:block;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.wkc{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}.wkc button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:164px;padding:0 0 4px;background:none;border-radius:8px;font-size:13px;font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}.wkc i{width:24px;max-width:70%;background:var(--trace);border-radius:4px 4px 0 0;margin:4px 0 0}.wkc span:last-child{border-top:1px solid var(--soft);width:100%;padding-top:4px}.wkc [aria-current]{background:var(--well);color:var(--ink);font-weight:700}
+.meal{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--well)}.meal img,.meal .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--well);flex-shrink:0}.meal>div{flex:1;overflow-wrap:anywhere}.meal .b{display:flex;gap:8px;margin-top:6px}.meal button{font-size:15px}
+#mprev{width:100%;max-height:240px;object-fit:cover;border-radius:12px;display:block}input[type=file]{padding:10px 12px;height:auto}
 </style></head><body>
 <div class="top"><h1>H10 live</h1><button class="go" id="con">Connect</button></div>
 <p class="soft" id="st" role="status">Wet the strap, put it on, then tap Connect.</p>
@@ -57,6 +61,17 @@ details{border-bottom:1px solid var(--well)}summary{list-style:none;display:flex
 <p id="perr" role="alert" hidden></p>
 <button class="go wide" id="pgo">Make my plan</button><button type="button" class="wide" id="pno" hidden>Cancel</button></form>
 <section id="pv" hidden><p class="soft" id="psum"></p><div class="step" style="margin-top:12px"><button id="pw0" aria-label="Previous week">‹</button><b id="pwk" class="mid"></b><button id="pw1" aria-label="Next week">›</button></div><div id="plist"></div><button class="wide" id="pch">Change plan</button></section></main>
+<main id="t-food" hidden><div class="step" style="margin-top:28px"><button id="fd0" aria-label="Previous day">‹</button><h2 id="fday" style="margin:0"></h2><button id="fd1" aria-label="Next day">›</button></div>
+<div class="big"><p><b id="f1"></b>kcal eaten</p><p><b id="f2"></b>g protein</p><p><b id="f3"></b>kcal in training, est.</p></div>
+<button class="go wide" id="madd">Add meal</button>
+<form id="mf" class="f" hidden><label style="display:block">Meal<input id="mn" maxlength="80" required autocomplete="off"></label>
+<div class="two"><label>Calories (kcal)<input id="mk" type="number" inputmode="numeric" min="0" max="10000" step="1" required></label><label>Protein (g)<input id="mp" type="number" inputmode="decimal" min="0" max="1000" step="any"></label></div>
+<label style="display:block">Eaten at<input id="mt" type="datetime-local" required></label>
+<label style="display:block">Photo (optional)<input id="mi" type="file" accept="image/*"></label>
+<img id="mprev" alt="Meal photo" hidden><button type="button" id="mrm" hidden>Remove photo</button>
+<p id="merr" role="alert" hidden></p><button class="go wide" id="msave">Save meal</button><button type="button" class="wide" id="mno">Cancel</button></form>
+<div id="meals" style="margin-top:12px"></div>
+<h2>Last 7 days</h2><p class="soft" id="favg"></p><div class="wkc" id="fweek"></div></main>
 <main id="t-me" hidden><h2>Me</h2><form id="me"><div class="two">
 <label>Age<input id="age" type="number" inputmode="numeric" min="13" max="100"></label>
 <label>Sex (for the formula)<select id="sex"><option value="">Choose</option><option value="m">Male</option><option value="f">Female</option></select></label>
@@ -78,10 +93,10 @@ const N=['','Very light','Light','Moderate','Hard','Maximum'],range=z=>z===5?fro
 const kcal=b=>{if(b<90||!me.age||!me.sex||!me.kg)return 0;return Math.max(0,(me.sex==='m'?-55.0969+.6309*b+.1988*me.kg+.2017*me.age:-20.4022+.4472*b-.1263*me.kg+.074*me.age)/4.184)};
 const clock=s=>{s=Math.floor(s);const m=String(Math.floor(s/60)%60),h=Math.floor(s/3600);return(h?h+':'+m.padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
 const say=t=>$('st').textContent=t;
-/* storage: one summary per session, raw data in pieces */
+/* storage: s = one summary per session, raw = its data in pieces, m = meals, p = meal photos */
 let db=null;
-const openDB=()=>db||(db=new Promise((ok,no)=>{const r=indexedDB.open('h10',1);r.onupgradeneeded=()=>{r.result.createObjectStore('s',{keyPath:'id'});r.result.createObjectStore('raw',{autoIncrement:true}).createIndex('s','s')};r.onsuccess=()=>{r.result.onclose=()=>{db=null};ok(r.result)};r.onerror=()=>{db=null;no(r.error)}}));
-const once=async(m,f)=>{const d=await openDB();return new Promise((ok,no)=>{const t=d.transaction(['s','raw'],m),r=f(t);t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})};
+const openDB=()=>db||(db=new Promise((ok,no)=>{const r=indexedDB.open('h10',2);r.onupgradeneeded=e=>{const d=r.result;if(e.oldVersion<1){d.createObjectStore('s',{keyPath:'id'});d.createObjectStore('raw',{autoIncrement:true}).createIndex('s','s')}if(e.oldVersion<2){d.createObjectStore('m',{keyPath:'id'}).createIndex('t','t');d.createObjectStore('p',{keyPath:'id'})}};r.onblocked=()=>say('Close other tabs with this page, then reload.');r.onsuccess=()=>{r.result.onclose=()=>{db=null};r.result.onversionchange=()=>{r.result.close();db=null};ok(r.result)};r.onerror=()=>{db=null;no(r.error)}}));
+const once=async(m,f)=>{const d=await openDB();return new Promise((ok,no)=>{const t=d.transaction(['s','raw','m','p'],m),r=f(t);t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})};
 /* iOS can drop the database connection in the background, so reopen it and try once more */
 const tx=async(m,f)=>{try{return await once(m,f)}catch(e){const d=db;db=null;try{if(d)(await d).close()}catch(x){}return once(m,f)}};
 let dev=null,want=false,cur=null,buf=null,last=0,saved=0,wave=[],beats=[],lock=null,run=0,ecgErr='',saveErr='',queue=Promise.resolve();
@@ -192,9 +207,35 @@ $('pf').onsubmit=e=>{e.preventDefault();const days=DN.filter((k,i)=>dayBtn[i].ge
 plan=makePlan({goal:$('pgoal').value,level:+$('plevel').value,days,min:+$('pmin').value,weeks:+$('pweeks').value});keep();form=false;week=0;choose(null);offer();showPlan();scrollTo(0,0)};
 $('pch').onclick=()=>{form=true;$('pgoal').value=plan.goal;$('plevel').value=plan.level;$('pmin').value=plan.min;$('pweeks').value=plan.weeks;DN.forEach((k,i)=>dayBtn[i].setAttribute('aria-pressed',plan.days.includes(k)));showPlan();scrollTo(0,0)};
 $('pno').onclick=()=>{form=false;$('perr').hidden=true;showPlan()};$('pw0').onclick=()=>{week--;showPlan()};$('pw1').onclick=()=>{week++;showPlan()};
-const TABS={train:'Train',plan:'Plan',me:'Me'},tabs=Object.keys(TABS).map(k=>{const b=el('button','',TABS[k]);b.onclick=()=>show1(k);$('tabs').append(b);return[k,b]});$('tabs').style.gridTemplateColumns='repeat('+tabs.length+',1fr)';
-function show1(k){for(const[n,b]of tabs){$('t-'+n).hidden=n!==k;if(n===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}if(k==='plan'){offer();showPlan()}scrollTo(0,0)}
+/* food */
+let fday=today(),editing=null,photo=null,urls=[],fseq=0;
+const num=n=>Math.round(n).toLocaleString(),hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+const get=(s,f)=>tx('readonly',t=>f(t.objectStore(s)));
+async function food(){const id=++fseq,a=plus(fday,-6),z=plus(fday,1);let ms,ss,ph;try{ms=await get('m',s=>s.index('t').getAll(IDBKeyRange.bound(+date(a),+date(z),false,true)));ss=await get('s',s=>s.getAll(IDBKeyRange.bound(+date(fday),+date(z),false,true)));ph=await Promise.all(ms.map(m=>m.photo&&day(new Date(m.t))===fday?get('p',s=>s.get(m.id)):null))}catch(e){say("Couldn't read your meals. Reload the page.");return}if(id!==fseq)return;
+const by={};ms.forEach((m,i)=>(by[day(new Date(m.t))]=by[day(new Date(m.t))]||[]).push([m,ph[i]]));const mine=(by[fday]||[]).sort((x,y)=>x[0].t-y[0].t),sum=(l,k)=>l.reduce((q,x)=>q+(x[0][k]||0),0);
+$('fday').textContent=fday===today()?'Today':fday===plus(today(),-1)?'Yesterday':nice(fday);$('fd1').disabled=fday>=today();$('f1').textContent=num(sum(mine,'kcal'));$('f2').textContent=num(sum(mine,'protein'));$('f3').textContent=num(ss.reduce((q,s)=>q+s.kcal,0));
+urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+$('meals').replaceChildren(...(mine.length?mine.map(([m,p])=>{let pic;if(p){pic=el('img');pic.alt='';const u=URL.createObjectURL(new Blob([p.buf],{type:'image/jpeg'}));urls.push(u);pic.src=u}else pic=el('span','ph');
+const ed=el('button','','Edit'),del=el('button','','Delete');ed.setAttribute('aria-label','Edit '+m.name);ed.onclick=()=>edit(m,p);del.onclick=async()=>{if(del.textContent!=='Sure?'){del.textContent='Sure?';setTimeout(()=>del.textContent='Delete',3000);return}try{await tx('readwrite',t=>{t.objectStore('m').delete(m.id);t.objectStore('p').delete(m.id)})}catch(e){say("Couldn't delete the meal. Try again.")}if(editing===m)closeMeal();food()};
+return el('div','meal',pic,el('div','',el('b','',m.name),el('p','soft',hm(new Date(m.t))+', '+num(m.kcal)+' kcal'+(m.protein?', '+num(m.protein)+' g protein':'')),el('div','b',ed,del)))}):[el('p','soft','No meals added for this day.')]));
+const days=[0,1,2,3,4,5,6].map(i=>plus(a,i)),tot=days.map(d=>by[d]?sum(by[d],'kcal'):null),max=Math.max(1,...tot),n=tot.filter(x=>x!==null),pr=days.filter(d=>by[d]).map(d=>sum(by[d],'protein')),av=l=>num(l.reduce((q,x)=>q+x,0)/l.length);
+$('favg').textContent=n.length?'Average '+av(n)+' kcal and '+av(pr)+' g protein a day, over '+n.length+(n.length===1?' day':' days')+' with meals. Tap a day to see it.':'Add a meal to see your days here.';
+$('fweek').replaceChildren(...days.map((d,i)=>{const bar=el('i');bar.style.height=(tot[i]||0)/max*108+'px';const b=el('button','',el('span','',tot[i]===null?'–':num(tot[i])),bar,el('span','',nice(d,{weekday:'short'})));b.setAttribute('aria-label',nice(d)+', '+(tot[i]===null?'no meals':num(tot[i])+' kcal'));if(d===fday)b.setAttribute('aria-current','date');b.onclick=()=>{fday=d;food();scrollTo(0,0)};return b}))}
+/* photo is {buf} to keep or add one, or null for none */
+function preview(){const i=$('mprev');if(i.src)URL.revokeObjectURL(i.src);i.removeAttribute('src');i.hidden=$('mrm').hidden=!photo;if(photo)i.src=URL.createObjectURL(new Blob([photo.buf],{type:'image/jpeg'}))}
+const merr=m=>{$('merr').hidden=!m;$('merr').textContent=m||''};let picking=null,pickSeq=0;
+function edit(m,p){editing=m;photo=p?{buf:p.buf}:null;pickSeq++;picking=null;$('mf').reset();if(m){$('mn').value=m.name;$('mk').value=m.kcal;$('mp').value=m.protein||''}const now=new Date(),d=m?new Date(m.t):null;$('mt').value=m?day(d)+'T'+hm(d):fday+'T'+(fday===today()?hm(now):'12:00');$('msave').textContent=m?'Save changes':'Save meal';merr();preview();$('mf').hidden=false;$('madd').hidden=true;$('mf').scrollIntoView({block:'start'})}
+function closeMeal(){editing=null;photo=null;pickSeq++;picking=null;preview();$('mf').hidden=true;$('madd').hidden=false}
+/* photos are made small before saving, so they don't fill the phone */
+async function shrink(f){const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();const k=Math.min(1,900/Math.max(i.naturalWidth,i.naturalHeight)),c=el('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.8));if(!b)throw new Error('no image');return{buf:await new Response(b).arrayBuffer()}}finally{URL.revokeObjectURL(u)}}
+$('mi').onchange=()=>{const f=$('mi').files[0],id=++pickSeq;if(!f)return;merr();picking=shrink(f).then(p=>{if(id===pickSeq){photo=p;preview()}},()=>{if(id===pickSeq){$('mi').value='';merr("Couldn't read that photo. Try another one.")}})};
+$('mrm').onclick=()=>{photo=null;pickSeq++;$('mi').value='';preview()};$('madd').onclick=()=>edit(null);$('mno').onclick=closeMeal;
+$('mf').onsubmit=async e=>{e.preventDefault();const b=$('msave');if(b.disabled)return;b.disabled=true;try{const old=editing;await picking;if(!$('merr').hidden&&$('merr').textContent.includes('photo'))return;const t=+new Date($('mt').value),name=$('mn').value.trim();if(!name||!t){merr('Add a name and a time.');return}if(day(new Date(t))>today()){merr("The time can't be on a later day.");return}
+const m={id:old?old.id:Date.now(),t,name,kcal:Math.round(+$('mk').value),protein:+$('mp').value||0,photo:!!photo},ph=photo;await tx('readwrite',x=>{x.objectStore('m').put(m);if(ph)x.objectStore('p').put({id:m.id,buf:ph.buf});else x.objectStore('p').delete(m.id)});fday=day(new Date(t));closeMeal();food();scrollTo(0,0)}catch(x){merr("Couldn't save the meal. Your phone's storage may be full.")}finally{b.disabled=false}};
+$('fd0').onclick=()=>{fday=plus(fday,-1);food()};$('fd1').onclick=()=>{fday=plus(fday,1);food()};
+const TABS={train:'Train',plan:'Plan',food:'Food',me:'Me'},tabs=Object.keys(TABS).map(k=>{const b=el('button','',TABS[k]);b.onclick=()=>show1(k);$('tabs').append(b);return[k,b]});$('tabs').style.gridTemplateColumns='repeat('+tabs.length+',1fr)';
+function show1(k){for(const[n,b]of tabs){$('t-'+n).hidden=n!==k;if(n===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}if(k==='plan'){offer();showPlan()}if(k==='food'){if($('mf').hidden)fday=today();food()}scrollTo(0,0)}
 if(plan)week=Math.floor(Math.round((date(today())-date(plan.start))/864e5)/7);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){offer();showPlan()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){offer();showPlan();if(!$('t-food').hidden)food()}});
 offer();showPlan();show1('train');
 </script></body></html>
