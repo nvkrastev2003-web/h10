@@ -29,6 +29,8 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 - Data stays on the phone. One exception, agreed with the owner in December 2026: meal photos picked when adding a meal, and the amount typed with them, go to Anthropic to estimate calories. No accounts, servers, analytics or outside scripts.
 - An update must never wipe saved data. Raise the IndexedDB version and migrate.
 - No calorie deficit under 18 or with a BMI under 20.5, and no target below BMR.
+- Show food amounts in cups, spoons, slices or pieces, and palm-size pieces for meat and fish. No grams: the owner can't picture them.
+- Meals are loose suggestions: a short title, amounts one tap away, no recipes, soups included. The calorie and protein targets are what matters.
 - Show calories as estimates. Never present the ECG as medical.
 - Test with a fake `navigator.bluetooth` before each push.
 - Ask before anything that costs money.
