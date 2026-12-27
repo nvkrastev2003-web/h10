@@ -8,7 +8,7 @@ Personal fitness web app for one person. The owner isn't a developer and works f
 - It runs in Bluefy on iPhone, because Safari has no Web Bluetooth.
 - Polar H10: standard heart rate service, plus Polar's own service (fb005c80…) for ECG at 130 Hz.
 - Five tabs: Today, Train, Plan, Food, Me. The app opens on Today.
-- Storage: `localStorage.me` holds the stats and walks by day, `localStorage.plan` the workout plan and what's done, `localStorage.lifts` the weight and reps per exercise and day, `localStorage.menu` the food ideas and foods to leave out. IndexedDB `h10` (version 3) has `s` (session summaries), `raw` (data in pieces), `m` (meals) `p` (meal photos; repeated meals share one through `pic`) and `w` (weight by day). `me.kg` follows the newest weight.
+- Storage: `localStorage.me` holds the stats and walks by day, `localStorage.plan` the workout plan and what's done, `localStorage.lifts` the weight and reps per exercise and day, `localStorage.supp` the supplement list and ticks by day (those with calories are saved as meals with `sup`), `localStorage.menu` the food ideas and foods to leave out. IndexedDB `h10` (version 3) has `s` (session summaries), `raw` (data in pieces), `m` (meals) `p` (meal photos; repeated meals share one through `pic`) and `w` (weight by day). `me.kg` follows the newest weight.
 - Photo calories: the browser calls Anthropic's API directly with the owner's own key. `localStorage.ai` holds the key, `localStorage.aiUse` this month's cost. Never put the key in the repo, a log or a backup file.
 
 ## Status
@@ -24,7 +24,8 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 7. Strength log with last time and when to go heavier: built, waiting for the owner's OK
 8. Simpler, story-like screens: a guided workout (one set at a time, rest countdown, short recap; `localStorage.guide` is only a bookmark, so it is not backed up) and a Today screen (workout, food, walking, at most one reminder) and a weekly recap on Today (Sunday, and Monday for the week before) are built, waiting for the owner's OK
 9. Pause and resume the plan (`plan.paused`; open workouts move by whole weeks), and Start fresh under Me to delete chosen data: built, waiting for the owner's OK
-10. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
+10. Quick add with estimates, a supplement list on Today, and a faster cut (`me.fast`, at most 4 weeks, BMI 22 or more, 25% and 750 kcal at most, never below rest, then 2 weeks off): built, waiting for the owner's OK
+11. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
 
 ## Rules
 - This repo is public. Never commit personal stats, health data, photos, names or keys.
