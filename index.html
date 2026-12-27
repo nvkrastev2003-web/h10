@@ -26,7 +26,13 @@ input,select{width:100%;border:1px solid var(--soft)}button{font-weight:700}butt
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-size:15px;color:var(--soft)}/* under 16px, iPhone zooms in on tap */label input,label select{margin-top:4px;color:var(--ink);font-size:17px}
 .s{padding:14px 0;border-bottom:1px solid var(--well)}.s div{display:flex;gap:8px;margin-top:8px}.s button{font-size:15px}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--well);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}nav div{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}nav button{padding:0;background:none;color:var(--soft)}nav [aria-current]{background:var(--well);color:var(--ink)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:2;pointer-events:none;padding:28px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 75%)}
+#tabs{position:relative;pointer-events:auto;max-width:360px;height:66px;margin:0 auto;padding:5px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--well);border:1px solid #4a2c26;border-radius:33px;box-shadow:0 8px 24px #0009;transition:max-width .3s cubic-bezier(.3,1.3,.5,1),height .3s cubic-bezier(.3,1.3,.5,1)}
+#tabs i{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/4);border-radius:28px;background:var(--red);transform:translateX(calc(var(--at,0)*100%));transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+#tabs button{position:relative;padding:0;min-height:0;background:none;color:var(--soft);border-radius:28px;font-size:12px;line-height:16px;display:flex;flex-direction:column;align-items:center;justify-content:center}#tabs [aria-current]{color:#fff}
+#tabs svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s}#tabs span{transition:opacity .2s,margin .3s}
+#tabs.sm{max-width:244px;height:56px}#tabs.sm span{opacity:0;margin-top:-16px}#tabs [aria-current] svg{animation:pop .4s}@keyframes pop{40%{transform:scale(1.25) rotate(-8deg)}}
+@media (prefers-reduced-motion:reduce){#tabs,#tabs *{transition:none!important;animation:none!important}}
 .strip{display:flex;gap:2px;height:14px;margin:10px 0}.strip i{border-radius:3px;min-width:3px}
 details{border-bottom:1px solid var(--well)}summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:58px;padding:8px 0;cursor:pointer}summary::-webkit-details-marker{display:none}summary span{display:block}summary>span:last-child{text-align:right;flex-shrink:0}details .in{padding:0 0 16px}
 .seven{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:4px}.seven button{padding:0;font-size:14px}.seven [aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -127,7 +133,7 @@ details{border-bottom:1px solid var(--well)}summary{list-style:none;display:flex
 <button class="go wide" id="bmake">Make a backup</button><p class="soft" id="bst" role="status" style="margin-top:10px"></p>
 <div class="f"><label style="display:block">Restore from a backup file<input id="bfile" type="file"></label>
 <p id="rst" role="status" hidden></p><button class="go wide" id="bgo" hidden>Restore</button></div></main>
-<nav aria-label="Sections"><div id="tabs"></div></nav>
+<nav aria-label="Sections"><div id="tabs"><i aria-hidden="true"></i></div></nav>
 <script>
 const $=i=>document.getElementById(i),C=['#9a8580','#5aa9ff','#35c9b5','#62c554','#ffa53b','#ff5a45'];
 const parseHR=v=>{const f=v.getUint8(0);let i=1,b;if(f&1){b=v.getUint16(1,true);i=3}else{b=v.getUint8(1);i=2}if(f&8)i+=2;const rr=[];if(f&16)for(;i+1<v.byteLength;i+=2)rr.push(v.getUint16(i,true)/1024*1000);return{b,rr,contact:f&4?!!(f&2):null}};
@@ -486,8 +492,11 @@ $('bfile').onchange=async()=>{const f=$('bfile').files[0];rest=null;$('bgo').hid
 $('bgo').onclick=async()=>{const b=$('bgo');if(!rest||b.disabled)return;if(cur){rsay('Stop your session first.');return}b.disabled=true;rsay('Restoring… Keep this page open.');try{const[s,m,w]=await restore(rest.f,rest.head);rsay(s||m||w?'Added '+things(s,m)+(w?', and '+w+(w===1?' weight':' weights'):'')+'.':'Everything in this backup is already here.');b.hidden=true;rest=null;$('bfile').value=''}catch(e){rsay("Couldn't finish. Your phone's storage may be full. It's safe to tap Restore again.")}b.disabled=false};
 planGoal();bsay();weight();
 $('fd0').onclick=()=>{fday=plus(fday,-1);food()};$('fd1').onclick=()=>{fday=plus(fday,1);food()};
-const TABS={train:'Train',plan:'Plan',food:'Food',me:'Me'},tabs=Object.keys(TABS).map(k=>{const b=el('button','',TABS[k]);b.onclick=()=>show1(k);$('tabs').append(b);return[k,b]});$('tabs').style.gridTemplateColumns='repeat('+tabs.length+',1fr)';
-function show1(k){if(k!=='me'&&bak){bak=null;$('bmake').textContent='Make a backup';bsay()}for(const[n,b]of tabs){$('t-'+n).hidden=n!==k;if(n===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}if(k==='plan'){offer();showPlan()}if(k==='food'){if($('mf').hidden)fday=today();food()}if(k==='me')weight();if(k==='train')showLog();scrollTo(0,0)}
+const ICON={train:'M7 6v12M4 9v6M17 6v12M20 9v6M7 12h10',plan:'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 3v4M16 3v4M8.5 13.5l2.5 2.5 4.5-4.5',food:'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2.5-3-5.500S15.500 3 17 3s3 2.500 3 5.500S19 14 17 14z',me:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.500-6.500 8-6.500s8 2.500 8 6.500'};
+const TABS={train:'Train',plan:'Plan',food:'Food',me:'Me'},tabs=Object.keys(TABS).map(k=>{const b=el('button','',el('span','',TABS[k]));b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICON[k]+'"/></svg>');b.onclick=()=>show1(k);$('tabs').append(b);return[k,b]});
+/* the bar shrinks to icons while scrolling down and comes back on the way up */
+let sy=0;addEventListener('scroll',()=>{const y=Math.max(0,Math.min(scrollY,document.documentElement.scrollHeight-innerHeight));if(y<40)$('tabs').classList.remove('sm');else if(Math.abs(y-sy)<8)return;else $('tabs').classList.toggle('sm',y>sy);sy=y},{passive:true});
+function show1(k){if(k!=='me'&&bak){bak=null;$('bmake').textContent='Make a backup';bsay()}for(const[n,b]of tabs){$('t-'+n).hidden=n!==k;if(n===k)$('tabs').style.setProperty('--at',tabs.findIndex(x=>x[0]===k));if(n===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}if(k==='plan'){offer();showPlan()}if(k==='food'){if($('mf').hidden)fday=today();food()}if(k==='me')weight();if(k==='train')showLog();scrollTo(0,0);$('tabs').classList.remove('sm')}
 if(plan)week=Math.floor(Math.round((date(today())-date(plan.start))/864e5)/7);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){offer();showPlan();if(!$('t-food').hidden)food()}});
 offer();showPlan();show1('train');
