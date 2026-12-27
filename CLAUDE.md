@@ -22,7 +22,7 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 5. An editable 7-day menu: built as food ideas scaled to the targets, waiting for the owner's OK
 6. Backup: done. Anything new that gets stored must be added to it, except the Anthropic key
 7. Strength log with last time and when to go heavier: built, waiting for the owner's OK
-8. Simpler, story-like screens: a guided workout (one set at a time, rest countdown, short recap; `localStorage.guide` is only a bookmark, so it is not backed up) and a Today screen (workout, food, walking, at most one reminder) are built, waiting for the owner's OK. Then a weekly recap
+8. Simpler, story-like screens: a guided workout (one set at a time, rest countdown, short recap; `localStorage.guide` is only a bookmark, so it is not backed up) and a Today screen (workout, food, walking, at most one reminder) and a weekly recap on Today (Sunday, and Monday for the week before) are built, waiting for the owner's OK
 9. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
 
 ## Rules
