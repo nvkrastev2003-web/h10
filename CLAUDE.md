@@ -10,7 +10,7 @@ Personal fitness web app for one person. The owner isn't a developer and works f
 - Storage: `localStorage.me` holds the stats. IndexedDB `h10` (version 1) has `s` (session summaries) and `raw` (data in pieces).
 
 ## Status
-Tested only with a simulated strap. First confirm with the owner that heart rate, ECG and saved sessions work on the real one. Don't build new features before that.
+Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, ECG, reconnecting, screen staying on, saved sessions and file export. New features can start.
 
 ## Next, one at a time, waiting for an OK after each
 1. Meals: photo, name, kcal, protein, edit, delete
