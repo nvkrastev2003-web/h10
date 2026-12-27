@@ -21,6 +21,8 @@ input,select{width:100%;border:1px solid var(--soft)}button{font-weight:700}butt
 .segs span{text-align:center;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}.segs i{display:block;height:14px;border-radius:4px;margin-bottom:4px;opacity:.35;transition:opacity .6s}.segs .on i{opacity:1}.segs .on{color:var(--ink);font-weight:700}
 .pin{position:absolute;left:8px;top:0;width:calc(100% - 16px);transition:transform 1s linear;pointer-events:none}.pin:before{content:'';position:absolute;left:-7px;border:7px solid transparent;border-top:10px solid var(--ink);border-bottom:0}
 .z{display:grid;grid-template-columns:104px 1fr 58px;gap:10px;align-items:center;margin-top:8px;font-size:15px;color:var(--soft);transition:color .6s}.z.on{color:var(--ink);font-weight:700}.z i{display:block;height:14px;border-radius:7px;background:var(--well);overflow:hidden}.z i i{width:100%;border-radius:0;transform-origin:left;transition:transform 1s linear}.z span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#coach{margin-top:14px;border-radius:12px;min-height:64px;display:flex;align-items:center;justify-content:center;text-align:center;background:var(--well);color:var(--soft);transition:background .4s,color .4s}#coach.slow,#coach.fast{color:#fff;font-size:30px;font-weight:800}#coach.slow{background:var(--red)}#coach.fast{background:#1f62b5}
+.segs .goal i{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}.segs .goal{padding:0 1px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-size:15px;color:var(--soft)}label input,label select{margin-top:4px;color:var(--ink)}
 .s{padding:14px 0;border-bottom:1px solid var(--well)}.s div{display:flex;gap:8px;margin-top:8px}.s button{font-size:15px}
@@ -30,7 +32,9 @@ input,select{width:100%;border:1px solid var(--soft)}button{font-weight:700}butt
 <div id="bpm">–</div><p class="mid" id="zone">bpm</p><div class="band" aria-hidden="true"><div class="pin" id="pin" hidden></div><div class="segs" id="segs"></div></div>
 <p class="soft" id="zhint" style="margin-top:8px" hidden>Add your age or max heart rate under Me to make the zones yours.</p>
 <p class="mid soft" id="hrv" style="margin-top:12px"></p>
+<p id="coach" role="status" hidden></p>
 <canvas id="ecg" role="img" aria-label="Live ECG"></canvas>
+<label style="display:block;margin-top:16px">Target for this session<select id="target"><option value="">No target</option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="5"></option></select></label>
 <button class="go wide" id="rec" disabled>Start session</button>
 <section id="now" hidden><div class="four"><p><b id="n1"></b>time</p><p><b id="n2"></b>average</p><p><b id="n3"></b>max</p><p><b id="n4"></b>kcal, est.</p></div><div id="zs"></div></section>
 <h2>Sessions</h2><div id="list"></div>
@@ -45,7 +49,7 @@ const $=i=>document.getElementById(i),C=['#9a8580','#5aa9ff','#35c9b5','#62c554'
 const parseHR=v=>{const f=v.getUint8(0);let i=1,b;if(f&1){b=v.getUint16(1,true);i=3}else{b=v.getUint8(1);i=2}if(f&8)i+=2;const rr=[];if(f&16)for(;i+1<v.byteLength;i+=2)rr.push(v.getUint16(i,true)/1024*1000);return{b,rr,contact:f&4?!!(f&2):null}};
 const parseECG=v=>{if(v.byteLength<13||v.getUint8(0)!==0||v.getUint8(9)!==0)return null;const o=[];for(let i=10;i+2<v.byteLength;i+=3){let x=v.getUint8(i)|v.getUint8(i+1)<<8|v.getUint8(i+2)<<16;if(x&0x800000)x-=0x1000000;o.push(x)}return o};
 let me={};try{me=JSON.parse(localStorage.me||'{}')}catch(e){}
-for(const i of['age','sex','kg','max']){if(me[i])$(i).value=me[i];$(i).onchange=()=>{me[i]=i==='sex'?$(i).value:+$(i).value||null;try{localStorage.me=JSON.stringify(me)}catch(e){}zones()}}
+for(const i of['age','sex','kg','max','target']){if(me[i])$(i).value=me[i];$(i).onchange=()=>{me[i]=i==='sex'?$(i).value:+$(i).value||null;try{localStorage.me=JSON.stringify(me)}catch(e){}zones()}}
 const maxHR=()=>me.max||(me.age?220-me.age:190),from=z=>Math.ceil(maxHR()*(z+4)/10),zone=b=>{let z=0;while(z<5&&b>=from(z+1))z++;return z};
 const N=['','Very light','Light','Moderate','Hard','Maximum'],range=z=>z===5?from(5)+'+':from(z)+'–'+(from(z+1)-1);
 const kcal=b=>{if(b<90||!me.age||!me.sex||!me.kg)return 0;return Math.max(0,(me.sex==='m'?-55.0969+.6309*b+.1988*me.kg+.2017*me.age:-20.4022+.4472*b-.1263*me.kg+.074*me.age)/4.184)};
@@ -62,7 +66,7 @@ let dev=null,want=false,cur=null,buf=null,last=0,saved=0,wave=[],beats=[],lock=n
 function flush(){return queue=queue.then(write)}
 async function write(){if(!cur)return true;const b=buf;buf={s:cur.id,t:Date.now(),hr:[],ecg:[]};saved=Date.now();try{await tx('readwrite',t=>{t.objectStore('s').put({...cur});t.objectStore('raw').add(b)});saveErr='';return true}catch(e){buf={...b,hr:b.hr.concat(buf.hr),ecg:b.ecg.concat(buf.ecg)};saveErr="Couldn't save yet. Your phone's storage may be full. Keep this page open.";say(saveErr);return false}}
 function onHR(e){if(!want)return;const h=parseHR(e.target.value),t=Date.now();beats=beats.concat(h.rr).slice(-120);
-$('bpm').textContent=h.b||'–';const z=zone(h.b);live(h.b);
+$('bpm').textContent=h.b||'–';const z=zone(h.b);live(h.b);if(t-seen>5000)calm();seen=t;coach(h.b,t);
 say(saveErr||(h.contact===false?'No skin contact. Tighten or wet the strap.':ecgErr||'Connected to '+(dev.name||'your H10')+'.'));
 let q=0,n=0;for(let i=1;i<beats.length;i++){const a=beats[i-1],b=beats[i];if(a>300&&a<2000&&b>300&&b<2000&&Math.abs(a-b)<.2*a){q+=(b-a)**2;n++}}$('hrv').textContent=n>=20?'HRV (RMSSD) '+Math.round(Math.sqrt(q/n))+' ms':'';
 if(cur){const g=(t-last)/1000,dt=last&&g<5?g:0;last=t;if(h.b){cur.sec+=dt;cur.sum+=h.b*dt;cur.max=Math.max(cur.max,h.b);cur.kcal+=kcal(h.b)*dt/60;cur.z[z]+=dt}cur.end=t;buf.hr.push([t,h.b,h.rr.map(x=>Math.round(x))]);show();if(t-saved>10000)flush()}}
@@ -80,8 +84,21 @@ g.beginPath();for(let i=i0;i<=i1;i++)g.lineTo(X(i),Y(wave[i-first]));g.lineTo(R,
 const el=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e};
 const segs=[1,2,3,4,5].map(z=>{const d=el('span'),i=el('i'),n=el('b');i.style.background=C[z];n.style.font='inherit';d.append(i,n);$('segs').append(d);return{d,n,z}});
 const bars=[5,4,3,2,1].map(z=>{const d=el('div','z'),a=el('span'),i=el('i'),f=el('i'),b=el('span');a.textContent=z+' '+N[z];f.style.background=C[z];i.append(f);d.append(a,i,b);$('zs').append(d);return{d,f,b,z}});
-function zones(){for(const s of segs)s.n.textContent=range(s.z);$('zhint').hidden=!!(me.max||me.age)}
-function live(b){const z=b?zone(b):0,on=b?z:-1;$('bpm').style.color=$('zone').style.color=b?C[z]:'';$('zone').textContent=!b?'bpm':z?'Zone '+z+', '+N[z].toLowerCase():'Below zone 1';for(const s of segs)s.d.className=s.z===on?'on':'';for(const s of bars)s.d.className=s.z===on?'z on':'z';
+/* coaching: speak up after 10 s outside the target, and beep again every 30 s while it lasts */
+let shown=0,side='',since=0,beeped=0,seen=0,warm=true,audio=null;
+const calm=()=>{side='';since=0;beeped=0};
+function beep(k){try{if(!audio){try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}audio=new(window.AudioContext||window.webkitAudioContext)()}
+const play=()=>{(k==='slow'?[880,440]:k==='fast'?[440,880]:[660]).forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+.05+i*.28;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.02);g.gain.setValueAtTime(.5,t+.2);g.gain.linearRampToValueAtTime(0,t+.25);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.26)})};
+if(audio.state==='running')play();else audio.resume().then(play).catch(()=>{})}catch(e){}}
+function coach(b,t){const z=me.target,c=$('coach');c.hidden=!cur||!z;if(c.hidden)return;let k='',m='On target, '+range(z)+' bpm';
+const want=!b?'':z<5&&b>=from(z+1)?'slow':b<from(z)?'fast':'';if(b&&want!=='fast')warm=false;
+if(want!==side){side=want;since=t;beeped=0}
+if(!b)m='Waiting for your heart rate';else if(want==='fast'&&warm&&cur.sec<300)m='Warm up to '+from(z)+' bpm';
+else if(want&&t-since>=10000){k=want;m=want==='slow'?'Slow down':'Speed up';if(t-beeped>=30000){beeped=t;beep(want)}}
+else if(want)m=(want==='slow'?'Above':'Below')+' your target, '+range(z)+' bpm';
+if(c.className!==k)c.className=k;if(c.textContent!==m)c.textContent=m}
+function zones(){calm();for(const o of $('target').options)if(o.value)o.textContent='Zone '+o.value+', '+N[o.value].toLowerCase()+' ('+range(+o.value)+' bpm)';$('coach').hidden=!cur||!me.target;for(const s of segs)s.n.textContent=range(s.z);$('zhint').hidden=!!(me.max||me.age);live(shown)}
+function live(b){shown=b;const z=b?zone(b):0,on=b?z:-1;$('bpm').style.color=$('zone').style.color=b?C[z]:'';$('zone').textContent=!b?'bpm':z?'Zone '+z+', '+N[z].toLowerCase():'Below zone 1';for(const s of segs)s.d.className=(s.z===on?'on':'')+(s.z===me.target?' goal':'');for(const s of bars)s.d.className=s.z===on?'z on':'z';
 $('pin').hidden=!b;if(b)$('pin').style.transform='translateX('+Math.max(0,Math.min(100,(b/maxHR()-.5)*200))+'%)'}
 zones();
 function show(){$('now').hidden=!cur;if(!cur)return;$('n1').textContent=clock(cur.sec);$('n2').textContent=cur.sec?Math.round(cur.sum/cur.sec):'–';$('n3').textContent=cur.max||'–';$('n4').textContent=Math.round(cur.kcal);for(const s of bars){s.f.style.transform='scaleX('+(cur.sec?cur.z[s.z]/cur.sec:0)+')';s.b.textContent=clock(cur.z[s.z])}}
@@ -96,13 +113,13 @@ const noECG=m=>{ecgErr='Heart rate works, but the ECG did not start: '+m;say(ecg
 /* the strap answers a start command with F0 02 00 and a status: 0 is OK, 6 is already running */
 function onCtl(e){const v=e.target.value;if(want&&v.byteLength>3&&v.getUint8(0)===0xf0&&v.getUint8(1)===2&&v.getUint8(3)!==0&&v.getUint8(3)!==6)noECG('strap error '+v.getUint8(3))}
 async function startECG(id,g){try{const s=await g.getPrimaryService(P(0)),c=await s.getCharacteristic(P(1)),d=await s.getCharacteristic(P(2));listen(c,'characteristicvaluechanged',onCtl);await c.startNotifications();listen(d,'characteristicvaluechanged',onECG);await d.startNotifications();const cmd=new Uint8Array([2,0,0,1,0x82,0,1,1,0x0e,0]);await(c.writeValueWithResponse?c.writeValueWithResponse(cmd):c.writeValue(cmd))}catch(e){if(id===run)noECG(e.message||e)}}
-const idle=()=>{wave=[];beats=[];draw();$('bpm').textContent='–';live(0);lo=hi=0;$('hrv').textContent=''};
+const idle=()=>{wave=[];beats=[];draw();$('bpm').textContent='–';live(0);calm();coach(0,Date.now());lo=hi=0;$('hrv').textContent=''};
 async function onDrop(e){if(!want||e.target!==dev)return;const id=++run;idle();while(id===run){say('Strap lost. Reconnecting…');try{await open(id);return}catch(e){await new Promise(r=>setTimeout(r,2000))}}}
 const stop=()=>{want=false;run++;try{dev.gatt.disconnect()}catch(e){}$('con').textContent='Connect';$('rec').disabled=!cur;idle();awake(false)};
 $('con').onclick=async()=>{if(want){stop();say('Disconnected.');return}
 if(!navigator.bluetooth){say("This browser can't use Bluetooth. Open this page in the free Bluefy app.");return}
 let id;try{const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'Polar H10'}],optionalServices:['heart_rate',P(0)]});dev=d;listen(d,'gattserverdisconnected',onDrop);want=true;id=++run;$('con').textContent='Disconnect';say('Connecting…');await open(id)}catch(e){if(id!==undefined){if(id!==run)return;stop()}say(e.name==='NotFoundError'&&id===undefined?'No strap picked. Wet it, put it on and try again.':"Couldn't connect: "+(e.message||e))}};
-$('rec').onclick=async()=>{if(!cur){const t=Date.now();cur={id:t,end:t,sec:0,sum:0,max:0,kcal:0,z:[0,0,0,0,0,0]};buf={s:t,t,hr:[],ecg:[]};last=0;saved=t;$('rec').textContent='Stop and save';show();flush()}else{$('rec').disabled=true;const ok=await flush();$('rec').disabled=false;if(!ok)return;cur=null;$('rec').textContent='Start session';$('rec').disabled=!want;show();list()}};
+$('rec').onclick=async()=>{if(!cur){const t=Date.now();cur={id:t,end:t,sec:0,sum:0,max:0,kcal:0,z:[0,0,0,0,0,0]};buf={s:t,t,hr:[],ecg:[]};last=0;saved=t;calm();warm=true;if(me.target)beep();coach(shown,t);$('rec').textContent='Stop and save';show();flush()}else{$('rec').disabled=true;const ok=await flush();$('rec').disabled=false;if(!ok)return;cur=null;coach(0,0);$('rec').textContent='Start session';$('rec').disabled=!want;show();list()}};
 async function list(){let a=[];try{a=await tx('readonly',t=>t.objectStore('s').getAll())}catch(e){}a=a.filter(s=>!cur||s.id!==cur.id).sort((x,y)=>y.id-x.id);if(!a.length){const p=document.createElement('p');p.className='soft';p.textContent='No sessions yet.';$('list').replaceChildren(p);return}
 $('list').replaceChildren(...a.map(s=>{const d=document.createElement('div');d.className='s';const b=document.createElement('b'),p=document.createElement('p'),r=document.createElement('div');b.textContent=new Date(s.id).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});p.className='soft';p.textContent=clock(s.sec)+', average '+(s.sec?Math.round(s.sum/s.sec):0)+', max '+s.max+', '+Math.round(s.kcal)+' kcal';
 const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=()=>f(x);r.append(x)};mk('Heart rate file',x=>save(s,'hr',x));mk('ECG file',x=>save(s,'ecg',x));mk('Delete',async x=>{if(x.textContent!=='Sure?'){x.textContent='Sure?';setTimeout(()=>x.textContent='Delete',3000);return}try{await tx('readwrite',t=>{t.objectStore('s').delete(s.id);const q=t.objectStore('raw').index('s').openCursor(IDBKeyRange.only(s.id));q.onsuccess=()=>{const c=q.result;if(c){c.delete();c.continue()}}})}catch(e){say("Couldn't delete the session. Try again.")}list()});d.append(b,p,r);return d}))}

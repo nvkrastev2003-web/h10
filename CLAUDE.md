@@ -20,6 +20,8 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 5. An editable 7-day menu
 6. Backup: export and restore everything as one file
 
+Also wanted, order to be agreed: a workout plan built towards a goal, which sets the target zone (`me.target`) for the slow down / speed up alerts.
+
 ## Rules
 - This repo is public. Never commit personal stats, health data, photos, names or keys.
 - Work only in this repo. Never open, change or link to any other repo of the owner.
