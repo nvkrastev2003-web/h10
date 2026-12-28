@@ -29,6 +29,10 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 12. Food list for photos (`foods` on a meal: each food with its unit, calories and protein; the total comes from it): built, waiting for the owner's OK and a try with real photos
 13. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
 
+## Look
+- The tokens and scales are at the top of the styles in `index.html`: near-black background, quiet grey fills, one red main button per screen, selected things and bars in the text colour. No loose colours, sizes or spaces.
+- The owner's polish brief (December 2026) runs in steps, each with its own OK: 1 tokens, red and top bar; 2 icons and phone details; 3 Food and Me; 4 Train and Plan; 5 motion. It changes looks only, never data or calculations.
+
 ## Rules
 - This repo is public. Never commit personal stats, health data, photos, names or keys.
 - Work only in this repo. Never open, change or link to any other repo of the owner.
