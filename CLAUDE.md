@@ -26,7 +26,8 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 9. Pause and resume the plan (`plan.paused`; open workouts move by whole weeks), and Start fresh under Me to delete chosen data: built, waiting for the owner's OK
 10. Quick add with estimates, a supplement list on Today, and a faster cut (`me.fast`, at most 4 weeks, BMI 22 or more, 25% and 750 kcal at most, never below rest, then 2 weeks off): built, waiting for the owner's OK
 11. Burn learned from logged meals and the weight trend (`me.adj`, separate for training and paused; weekly, small steps, at most 20% from the formula, never below rest, never lower for under 18 or BMI under 20.5): built, waiting for the owner's OK
-12. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
+12. Food list for photos (`foods` on a meal: each food with its unit, calories and protein; the total comes from it): built, waiting for the owner's OK and a try with real photos
+13. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
 
 ## Rules
 - This repo is public. Never commit personal stats, health data, photos, names or keys.
