@@ -32,7 +32,8 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 ## Look
 - The tokens and scales are at the top of the styles in `index.html`: near-black background, quiet grey fills, one red main button per screen, selected things and bars in the text colour. No loose colours, sizes or spaces.
 - Me is a list of closed rows with the main number on each (`goMe('w')` opens one). Food goes: targets, Add meal, meals, then the rest. Long explanations sit behind "How this works", but privacy, health and can't-be-undone warnings stay visible.
-- The owner's polish brief (December 2026) runs in steps, each with its own OK: 1 tokens, red and top bar; 2 icons and phone details; 3 Food and Me; 4 Train and Plan; 5 motion. It changes looks only, never data or calculations.
+- The owner's polish brief (December 2026) runs in steps, each with its own OK: 1 tokens, red and top bar; 2 icons and phone details; 3 Food and Me; 4 Train and Plan; 5 motion. It changes looks only, never data or calculations. Steps 1 to 4 are live; 5 is built and waiting for the owner's OK.
+- Motion goes through `play(element, class, ms)`, so it runs once and never on a refresh.
 
 ## Rules
 - This repo is public. Never commit personal stats, health data, photos, names or keys.
