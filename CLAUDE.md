@@ -27,8 +27,9 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 10. Quick add with estimates, a supplement list on Today, and a faster cut (`me.fast`, at most 4 weeks, BMI 22 or more, 25% and 750 kcal at most, never below rest, then 2 weeks off): built, waiting for the owner's OK
 11. Burn learned from logged meals and the weight trend (`me.adj`, separate for training and paused; weekly, small steps, at most 20% from the formula, never below rest, never lower for under 18 or BMI under 20.5): built, waiting for the owner's OK
 12. Food list for photos (`foods` on a meal: each food with its unit, calories and protein; the total comes from it): built, waiting for the owner's OK and a try with real photos
-13. Fasting days (`me.fd`: up to 3 weekdays with 8 eating hours; same calories and protein, no breakfast idea; off under 18 or BMI under 20.5; no very low calorie days): built, waiting for the owner's OK
-14. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
+13. Fasting days (`me.fd`: up to 3 weekdays with 8 eating hours; same calories and protein, no breakfast idea; off under 18 or BMI under 20.5; no very low calorie days): live, not yet confirmed
+14. Suggest my week in the plan form: lifting, cardio, walks and fasting set together with a 7-day preview, fasting never on lifting days; Plan shows rest days too: built, waiting for the owner's OK
+15. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
 
 ## Look
 - The tokens and scales are at the top of the styles in `index.html`: near-black background, quiet grey fills, one red main button per screen, selected things and bars in the text colour. No loose colours, sizes or spaces.
