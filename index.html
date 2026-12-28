@@ -663,11 +663,11 @@ const TABS={today:'Today',train:'Train',plan:'Plan',food:'Food',me:'Me'},tabs=Ob
 /* the bar shrinks to icons while scrolling down and comes back on the way up */
 let sy=0;addEventListener('scroll',()=>{const y=Math.max(0,Math.min(scrollY,document.documentElement.scrollHeight-innerHeight));if(y<40)$('tabs').classList.remove('sm');else if(Math.abs(y-sy)<8)return;else $('tabs').classList.toggle('sm',y>sy);sy=y},{passive:true});
 /* Today: the day in one page. Workout first, then food, then walking, then at most one reminder */
-/* weekly recap, Monday to Sunday. Shown on Sunday, and on Monday for the week before */
+/* weekly recap, Monday to Sunday. Shown on Sunday, and on Monday for the week before, but never for a week before tracking (re)started */
 const lsum=x=>x.r.reduce((a,b)=>a+b,0),isUp=(x,o)=>x.kg>o.kg||x.kg===o.kg&&lsum(x)>lsum(o);
 function liftsUp(a,z){const l=[];for(const n in lifts){const o=lastLift(n,a),b=Object.keys(lifts[n]).filter(d=>d>=a&&d<=z).map(d=>lifts[n][d]).reduce((q,x)=>!q||isUp(x,q)?x:q,null);if(o&&b&&isUp(b,o))l.push(short1(n)+(b.kg>o.kg?': '+(o.kg?kgs(o.kg)+' to ':'now with ')+kgs(b.kg):': '+(lsum(b)-lsum(o))+(lsum(b)-lsum(o)===1?' more rep':' more reps')))}return l}
 /* meals and weights are lists that cover at least the two weeks up to Sunday z */
-function recap(t,ms,wl){const wd=date(t).getDay();if(wd>1)return null;const z=plus(t,wd?-1:0),a=plus(z,-6),D=[0,1,2,3,4,5,6].map(i=>plus(a,i)),over=d=>d<t,g=targets(),rows=[],tips=[];
+function recap(t,ms,wl){const wd=date(t).getDay();if(wd>1)return null;const z=plus(t,wd?-1:0),a=plus(z,-6),D=[0,1,2,3,4,5,6].map(i=>plus(a,i)),over=d=>d<t,g=targets(),rows=[],tips=[];if(z<[plan?plan.start:'',me.since||''].sort()[1])return null;
 let ratio=null;if(plan){const l=plan.list.filter(w=>w.d>=a&&w.d<=z&&(over(w.d)||plan.done[w.d])),n=l.filter(w=>plan.done[w.d]&&plan.done[w.d].f>=.7).length;if(l.length){ratio=n/l.length;rows.push([n+' of '+l.length,l.length===1?'workout done':'workouts done'])}}
 const up=liftsUp(a,z);if(up.length)rows.push([up.length+'',(up.length===1?'lift went up':'lifts went up'),up.slice(0,3).join(', ')+(up.length>3?', and '+(up.length-3)+' more':'')]);
 const mean=(x,y)=>{const l=wl.filter(w=>w.d>=x&&w.d<=y);return{n:l.length,v:l.reduce((q,w)=>q+w.kg,0)/l.length}},m1=mean(a,z),m0=mean(plus(a,-7),plus(a,-1));let fast=false;
