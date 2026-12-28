@@ -12,7 +12,7 @@ Personal fitness web app for one person. The owner isn't a developer and works f
 - Photo calories: the browser calls Anthropic's API directly with the owner's own key. `localStorage.ai` holds the key, `localStorage.aiUse` this month's cost. Never put the key in the repo, a log or a backup file.
 
 ## Status
-Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, ECG, reconnecting, screen staying on, saved sessions, file export and alert beeps. Also confirmed there: meals, photo calories, eat again, and backup and restore. Weight chart confirmed too. Not yet confirmed: a planned workout with the strap, daily targets, and food ideas.
+Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, ECG, reconnecting, screen staying on, saved sessions, file export and alert beeps. Also confirmed there: meals, photo calories, eat again, and backup and restore. Weight chart confirmed too. A guided workout with the strap was recorded and saved there too (28 December). Not yet confirmed: daily targets and food ideas.
 
 ## Next, one at a time, waiting for an OK after each
 1. Meals: done
@@ -21,7 +21,7 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 4. Daily calorie and protein targets from the stats: built, waiting for the owner's OK. One goal choice under Me sets calories, protein and the plan's goal. Goals with muscle are mostly strength days (whole body, or upper and lower with 4 a week) with extra shoulders, chest and back, using a home gym (tower, bench, dumbbells, vest, ab wheel, sit-up and back extension machine, treadmill, punch bag, skip rope), which can be ticked off without the strap, plus a weekly walking and cardio goal that builds up to 150 minutes
 5. An editable 7-day menu: built as food ideas scaled to the targets, waiting for the owner's OK
 6. Backup: done. Anything new that gets stored must be added to it, except the Anthropic key
-7. Strength log with last time and when to go heavier: built, waiting for the owner's OK
+7. Strength log with last time and when to go heavier: built, waiting for the owner's OK. The advice for next time (`nextBit`, `liftSum`) shows after a workout, in the session and in Plan, and the guided workout asks once before saving a weight other than the planned one
 8. Simpler, story-like screens: a guided workout (one set at a time, rest countdown, short recap; `localStorage.guide` is only a bookmark, so it is not backed up) and a Today screen (workout, food, walking, at most one reminder) and a weekly recap on Today (Sunday, and Monday for the week before) are built, waiting for the owner's OK
 9. Pause and resume the plan (`plan.paused`; open workouts move by whole weeks), and Start fresh under Me to delete chosen data: built, waiting for the owner's OK
 10. Quick add with estimates, a supplement list on Today with general when and how advice (`TAKE`, by preset id; the owner's own doses stay on the phone), and a faster cut (`me.fast`, at most 4 weeks, BMI 22 or more, 25% and 750 kcal at most, never below rest, then 2 weeks off): built, waiting for the owner's OK
@@ -29,7 +29,8 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 12. Food list for photos (`foods` on a meal: each food with its unit, calories and protein; the total comes from it): built, waiting for the owner's OK and a try with real photos
 13. Fasting days (`me.fd`: up to 3 weekdays with 8 eating hours; same calories and protein, no breakfast idea; off under 18 or BMI under 20.5; no very low calorie days): live, not yet confirmed
 14. Suggest my week in the plan form: lifting, cardio, walks and fasting set together with a 7-day preview, fasting never on lifting days; Plan shows rest days too: built, waiting for the owner's OK
-15. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
+15. Live zones in the guided workout, and a heart rate view per session (line, time in each zone, worked out from `raw` with today's zones; also opened from Today and Plan): built, waiting for the owner's OK
+16. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
 
 ## Look
 - The tokens and scales are at the top of the styles in `index.html`: near-black background, quiet grey fills, one red main button per screen, selected things and bars in the text colour. No loose colours, sizes or spaces.
