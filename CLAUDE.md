@@ -30,7 +30,8 @@ Confirmed by the owner on the real strap in Bluefy (December 2026): heart rate, 
 13. Fasting days (`me.fd`: up to 3 weekdays with 8 eating hours; same calories and protein, no breakfast idea; off under 18 or BMI under 20.5; no very low calorie days): live, not yet confirmed
 14. Suggest my week in the plan form: lifting, cardio, walks and fasting set together with a 7-day preview, fasting never on lifting days; Plan shows rest days too: built, waiting for the owner's OK
 15. Live zones in the guided workout, and a heart rate view per session (line, time in each zone, worked out from `raw` with today's zones; also opened from Today and Plan): built, waiting for the owner's OK
-16. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
+16. Changing the plan keeps this week's done workouts and their ticks (`carry`, `settle`), keeps the day after easy when it would train the same muscles, and brings back once what an older version dropped (`adopt`, `plan.ad`): built, waiting for the owner's OK
+17. A Home Screen widget with the day's food ideas (asked for; the route is not agreed yet)
 
 ## Look
 - The tokens and scales are at the top of the styles in `index.html`: near-black background, quiet grey fills, one red main button per screen, selected things and bars in the text colour. No loose colours, sizes or spaces.
